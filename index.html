@@ -305,6 +305,19 @@ footer .rule{width:60px;height:1px;background:var(--gold-dim);margin:0 auto 20px
 .empty{text-align:center;padding:70px 20px;color:var(--ink-faint)}
 .empty h3{font-family:var(--serif);font-size:1.5rem;color:var(--ink-dim);margin-bottom:8px}
 
+
+/* ---------- podcasts tab ---------- */
+.viewtabs{display:flex;gap:10px;justify-content:center;padding:26px 24px 0}
+.viewtab{font-family:var(--sans);font-size:.85rem;letter-spacing:.06em}
+.viewtab small{opacity:.6;margin-left:6px;font-size:.72rem}
+.pod-note{color:var(--ink-dim);font-size:.9rem;max-width:640px;margin:0 auto 18px;text-align:center;line-height:1.6}
+.pod-note a{color:var(--gold-bright);text-decoration:underline;text-underline-offset:3px}
+.pod-points{margin-top:16px}
+.pod-points h4{font-family:var(--serif);font-size:1.15rem;font-weight:500;margin-bottom:12px;color:var(--ink)}
+.pod-point{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line-soft);font-size:.88rem;color:var(--ink-dim);line-height:1.6}
+.pod-ts{flex:none;background:rgba(201,169,106,.12);border:1px solid var(--gold-dim);color:var(--gold-bright);border-radius:999px;padding:4px 12px;font-size:.74rem;cursor:pointer;font-family:var(--sans);font-variant-numeric:tabular-nums}
+.pod-ts:hover{border-color:var(--gold);color:var(--gold-bright)}
+
 /* ---------- my heart ---------- */
 .iconbtn{position:relative}
 .badge{position:absolute;top:0;right:0;min-width:17px;height:17px;border-radius:9px;background:var(--gold);color:#0a0a12;font-size:.62rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
@@ -369,6 +382,12 @@ footer .rule{width:60px;height:1px;background:var(--gold-dim);margin:0 auto 20px
 
 
 
+
+<section><div class="viewtabs" id="viewTabs">
+<button class="pill on viewtab" data-view="narrations">Narrations</button>
+<button class="pill viewtab" data-view="podcasts">Podcasts <small>107</small></button>
+</div></section>
+
 <section id="browse">
   <div id="contWrap" style="display:none">
     <div class="sec-head"><h2>Continue <em>listening</em></h2><span class="count">pick up where you left off</span></div>
@@ -403,6 +422,26 @@ footer .rule{width:60px;height:1px;background:var(--gold-dim);margin:0 auto 20px
   <div class="sec-head" id="allHead"><span class="count" id="gridCount"></span></div>
   <div class="rows" id="grid"></div>
   <div class="empty" id="empty" style="display:none"><h3>Nothing in this corner of the archive.</h3><p>Try a different search or theme.</p></div>
+</section>
+
+
+<section id="podcasts" style="display:none">
+  <div class="sec-head"><h2>L/L Research <em>podcast</em></h2><span class="count" id="podCount"></span></div>
+  <p class="pod-note">The Law of One Podcast, by L/L Research — Jim McCarty, Gary Bean and Austin Bridges, talking through the material in their own words. These are L/L's own episodes, not Voices narrations. Audio is hosted by L/L Research and plays straight from their server; nothing is rehosted here. Summaries are from the full transcripts. <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">L/L Research</a> · <a href="https://podcasts.apple.com/us/podcast/l-l-researchs-law-of-one-podcast/id1000230848" target="_blank" rel="noopener">Apple Podcasts</a></p>
+  <div class="finder">
+    <div class="find-search">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="podQ" type="search" placeholder="Search podcast episodes…" autocomplete="off">
+    </div>
+    <div class="find-tools">
+      <label class="fselect"><span>Sort</span><select id="podSortSel">
+        <option value="new">Newest first</option><option value="old">Oldest first</option>
+        <option value="long">Longest</option><option value="short">Shortest</option>
+      </select></label>
+    </div>
+  </div>
+  <div class="rows" id="podGrid"></div>
+  <div class="empty" id="podEmpty" style="display:none"><h3>Nothing in this corner of the podcast.</h3><p>Try a different search.</p></div>
 </section>
 
 <section>
@@ -721,6 +760,7 @@ function goTheme(t){
   const h=$("allHead"); if(h) h.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function loadEpisode(e,autoplay){
+  currentPodId=null;
   currentId=e.id;
   audio.src=e.audio; audio.load();
   const pr=progFor(e.id);
@@ -857,6 +897,7 @@ audio.addEventListener("pause",()=>{paintPlayState();stopViz();bedOut();
   if(currentId&&audio.duration&&isFinite(audio.duration))saveProg(currentId,audio.currentTime,audio.duration);});
 audio.addEventListener("ended",()=>{
   stopViz();
+  if(currentPodId){return;}
   if(currentId){try{const p=getProg();delete p[currentId];localStorage.setItem("wfw_prog",JSON.stringify(p));}catch(e){}
     markPlayed(currentId);renderAll();}
   step(1,true,true);
@@ -1186,9 +1227,9 @@ document.addEventListener("keydown",ev=>{if(ev.key==="Escape")closeDetail();});
 $("mPlay").onclick=()=>{unlockAudio();audio.paused?audio.play().catch(()=>{}):audio.pause();};
 $("mPrev").onclick=()=>step(-1,true);
 $("mNext").onclick=()=>step(1,true);
-$("mOpen").onclick=()=>{if(currentId)openDetail(currentId);};
+$("mOpen").onclick=()=>{if(currentPodId)openPodDetail(currentPodId);else if(currentId)openDetail(currentId);};
 bindScrub($("miniProg"));
-$("miniArt").parentElement.querySelector(".mini-info").onclick=()=>{if(currentId)openDetail(currentId);};
+$("miniArt").parentElement.querySelector(".mini-info").onclick=()=>{if(currentPodId)openPodDetail(currentPodId);else if(currentId)openDetail(currentId);};
 $("q").addEventListener("input",()=>{$("qClear").classList.toggle("show",!!$("q").value);applyFilters();});
   $("qClear").onclick=()=>{$("q").value="";$("qClear").classList.remove("show");applyFilters();$("q").focus();};
   document.addEventListener("keydown",e=>{
@@ -1524,6 +1565,164 @@ $("oracleBtn").addEventListener("click",()=>openOracle({}));
 paintHeartBadge();
 
 /* boot */
+
+/* ============ Podcasts tab — L/L Research Law of One Podcast ============ */
+let POD=[], podFiltered=[], currentPodId=null, podSort="new";
+function podById(id){return POD.find(x=>x.id===id);}
+function podDate(p){const t=Date.parse(p.date||"");return isNaN(t)?0:t;}
+function podDateFmt(p){try{return new Date(p.date+"T00:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});}catch(e){return p.date||"";}}
+function podTsSec(ts){
+  if(!ts)return null; const parts=String(ts).split(":").map(Number);
+  if(parts.some(isNaN))return null;
+  return parts.reduce((a,v)=>a*60+v,0);
+}
+function setView(v){
+  const isPod=v==="podcasts";
+  document.querySelectorAll("#viewTabs .viewtab").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
+  $("browse").style.display=isPod?"none":"block";
+  $("podcasts").style.display=isPod?"block":"none";
+  try{history.replaceState(null,"",isPod?location.pathname+"?view=podcasts":location.pathname);}catch(e){}
+  if(isPod)window.scrollTo({top:0,behavior:"smooth"});
+}
+function applyPodFilters(){
+  const q=($("podQ").value||"").trim().toLowerCase();
+  podFiltered=POD.filter(p=>{
+    if(!q)return true;
+    const hay=(p.title+" "+(p.transcript_summary||"")+" "+(p.interesting_points||[]).map(x=>x.point).join(" ")).toLowerCase();
+    return q.split(/\s+/).every(w=>hay.includes(w));
+  });
+  const S={new:(a,b)=>podDate(b)-podDate(a),old:(a,b)=>podDate(a)-podDate(b),
+           long:(a,b)=>b.duration_sec-a.duration_sec,short:(a,b)=>a.duration_sec-b.duration_sec};
+  podFiltered.sort(S[podSort]||S.new);
+  renderPodcasts();
+}
+function podCardHTML(p){
+  return '<div class="row" data-pod="'+p.id+'">'
+    +'<div class="row-body">'
+    +'<div class="row-kicker"><span>L/L Research podcast</span></div>'
+    +'<h3>'+esc(p.title)+'</h3>'
+    +(p.transcript_summary?'<div class="row-sum">'+esc(p.transcript_summary)+'</div>':"")
+    +'<div class="row-meta"><span>'+esc(podDateFmt(p))+'</span>'
+    +'<span class="dur">'+I.clock+' '+fmt(p.duration_sec)+'</span></div>'
+    +'</div></div>';
+}
+function renderPodcasts(){
+  $("podGrid").innerHTML=podFiltered.map(podCardHTML).join("");
+  $("podEmpty").style.display=podFiltered.length?"none":"block";
+  $("podCount").textContent=podFiltered.length+" of "+POD.length+" episodes";
+  $("podGrid").querySelectorAll(".row").forEach(c=>c.onclick=()=>openPodDetail(c.dataset.pod));
+}
+function syncPodChrome(p){
+  $("minibar").classList.add("show");
+  $("miniArt").style.cssText=artFor({id:p.id,entities:["Hatonn"]}); $("miniArt").innerHTML=ORB_SVG;
+  $("miniTitle").textContent=p.title;
+  $("miniSub").textContent="L/L Research podcast · Episode "+p.n+" · "+fmt(p.duration_sec);
+  if("mediaSession" in navigator){
+    try{
+      navigator.mediaSession.metadata=new MediaMetadata({title:p.title,artist:"L/L Research",album:"Law of One Podcast"});
+      navigator.mediaSession.setActionHandler("play",()=>audio.play().catch(()=>{}));
+      navigator.mediaSession.setActionHandler("pause",()=>audio.pause());
+      navigator.mediaSession.setActionHandler("previoustrack",()=>podStep(-1,true));
+      navigator.mediaSession.setActionHandler("nexttrack",()=>podStep(1,true));
+    }catch(err){}
+  }
+}
+function loadPodcast(p,autoplay){
+  currentId=null; currentPodId=p.id;
+  audio.src=p.audio; audio.load();
+  if(autoplay) audio.play().catch(()=>{});
+  syncPodChrome(p);
+}
+function podStep(d,autoplay){
+  const g=podFiltered.length?podFiltered.slice():POD.slice();
+  const S={new:(a,b)=>podDate(b)-podDate(a),old:(a,b)=>podDate(a)-podDate(b),
+           long:(a,b)=>b.duration_sec-a.duration_sec,short:(a,b)=>a.duration_sec-b.duration_sec};
+  g.sort(S[podSort]||S.new);
+  if(!g.length)return;
+  const i=g.findIndex(x=>x.id===currentPodId);
+  if(i<0){openPodDetail(g[d>0?0:g.length-1].id,autoplay);return;}
+  const n=i+d;
+  if(n<0||n>=g.length){if(!autoplay)toast(d>0?"End of the podcast":"Start of the podcast");return;}
+  openPodDetail(g[n].id,autoplay);
+}
+function openPodDetail(id,autoplay){
+  const p=podById(id); if(!p)return;
+  detailOpen=true;
+  if(currentPodId!==id) loadPodcast(p,false);
+  if(autoplay) audio.play().catch(()=>{});
+  const pts=p.interesting_points||[];
+  $("sheetInner").innerHTML=
+    '<div class="detail-art" style="'+artFor({id:p.id,entities:["Hatonn"]})+'">'+ORB_SVG
+    +'<button class="detail-close" id="dClose" aria-label="Close">'+I.close+'</button></div>'
+    +'<div class="detail-body">'
+    +'<div class="detail-toprow"><div class="detail-kicker" style="margin:0">L/L Research podcast</div>'
+    +'<button class="shareicon" id="dShare" aria-label="Share episode"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V5"/><path d="M8.5 8.5L12 5l3.5 3.5"/><path d="M6 12v7a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-7"/></svg></button></div>'
+    +'<h2>'+esc(p.title)+'</h2>'
+    +'<div class="detail-meta"><span>'+esc(podDateFmt(p))+'</span><span class="dot">·</span><span>'+fmt(p.duration_sec)+'</span><span class="dot">·</span><span>Jim McCarty · Gary Bean · Austin Bridges</span></div>'
+    +'<div class="player">'
+    +'<canvas class="viz" id="dViz"></canvas>'
+    +'<div class="p-top"><span class="p-time p-cur">0:00</span>'
+    +'<div class="p-track" id="dTrack"><div class="p-fill"></div><div class="p-knob"></div></div>'
+    +'<span class="p-time">'+fmt(p.duration_sec)+'</span></div>'
+    +'<div class="p-controls">'
+    +'<button class="p-btn sm" id="dBack" aria-label="Back 15 seconds">-15</button>'
+    +'<button class="p-btn" id="dPrev" aria-label="Previous episode">'+I.prev+'</button>'
+    +'<button class="p-btn main" id="dPlay" aria-label="Play or pause"></button>'
+    +'<button class="p-btn" id="dNext" aria-label="Next episode">'+I.next+'</button>'
+    +'<button class="p-btn sm" id="dFwd" aria-label="Forward 30 seconds">+30</button>'
+    +'</div>'
+    +'<div class="p-utils"><button class="utilbtn speedbtn" id="dSpeed">1x</button>'
+    +'<button class="utilbtn musicbtn" id="dMusic"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg> Music</button>'
+    +'<button class="utilbtn sleepbtn" id="dSleep">Sleep</button></div>'
+    +'</div>'
+    +(p.transcript_summary?'<div class="transcript"><h4>Summary — from the transcript</h4><div class="tbody" style="max-height:none">'+esc(p.transcript_summary)+'</div></div>':"")
+    +(pts.length?'<div class="pod-points"><h4>Interesting moments</h4>'+pts.map(x=>{
+      const sec=podTsSec(x.timestamp);
+      return '<div class="pod-point">'
+        +(x.timestamp?'<button class="pod-ts" data-sec="'+(sec==null?"":sec)+'" '+(sec==null?"disabled":"")+'>'+esc(x.timestamp)+'</button>':"")
+        +'<span>'+esc(x.point)+'</span></div>';}).join("")+'</div>':"")
+    +'<div class="sources"><div>L/L Research — Law of One Podcast, Episode '+p.n+' · '+esc(podDateFmt(p))+'</div>'
+    +'<div>Audio hosted by L/L Research · <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">llresearch.org/podcasts/law-of-one</a></div></div>'
+    +'<div class="disclaimer">L/L Research\u2019s podcast, shared here with credit — not a Voices narration, and not affiliated with or endorsed by L/L Research.</div>'
+    +'</div>';
+  $("modal").classList.add("open"); document.body.style.overflow="hidden";
+  $("dClose").onclick=closeDetail;
+  $("dPlay").onclick=()=>{unlockAudio();audio.paused?audio.play().catch(()=>{}):audio.pause();};
+  $("dPrev").onclick=()=>podStep(-1,true); $("dNext").onclick=()=>podStep(1,true);
+  bindScrub($("dTrack"));
+  $("dBack").onclick=()=>{audio.currentTime=Math.max(0,audio.currentTime-15);};
+  $("dFwd").onclick=()=>{try{audio.currentTime=Math.min(audio.duration||1e9,audio.currentTime+30);}catch(err){}};
+  $("dSpeed").onclick=cycleSpeed; $("dSpeed").textContent=SPEEDS[speedIx]+'x';
+  $("dSleep").onclick=cycleSleep;
+  $("dMusic").onclick=musicToggle;
+  if(MUS.on)$("dMusic").classList.add('on');
+  const sl=SLEEPS[sleepIx]; $("dSleep").textContent=sl?sl+' min':'Sleep'; $("dSleep").classList.toggle('on',!!sl);
+  vizCanvas=$("dViz"); vizCtx=vizCanvas.getContext('2d'); sizeViz(); vizCanvas.classList.remove('live');
+  if(!audio.paused&&!audio.ended){ensureAudioGraph();startViz();}
+  $("dShare").onclick=()=>{const url=location.origin+location.pathname+"?view=podcasts&pod="+p.n;
+    if(navigator.share){navigator.share({title:"Law of One Podcast — "+p.title,url}).catch(()=>{});}
+    else{navigator.clipboard.writeText(url).then(()=>toast("Link copied to clipboard")).catch(()=>{window.prompt("Copy this link:",url);});}};
+  try{history.replaceState(null,"",location.pathname+"?view=podcasts&pod="+p.n);}catch(err){}
+  $("sheetInner").querySelectorAll(".pod-ts").forEach(b=>b.onclick=()=>{
+    const sec=parseInt(b.dataset.sec,10);
+    if(!isNaN(sec)){unlockAudio();try{audio.currentTime=sec;}catch(err){}audio.play().catch(()=>{});}
+  });
+  paintPlayState(); syncPodChrome(p);
+}
+document.querySelectorAll("#viewTabs .viewtab").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+$("podQ").addEventListener("input",applyPodFilters);
+$("podSortSel").onchange=()=>{podSort=$("podSortSel").value;applyPodFilters();};
+fetch("podcasts.json").then(r=>r.json()).then(d=>{
+  POD=d.episodes||[];
+  applyPodFilters();
+  const sp=new URLSearchParams(location.search);
+  if(sp.get("view")==="podcasts"){
+    setView("podcasts");
+    const podN=parseInt(sp.get("pod")||"",10);
+    if(!isNaN(podN)){const p=POD.find(x=>x.n===podN);if(p)openPodDetail(p.id);}
+  }
+}).catch(err=>{const c=$("podCount");if(c)c.textContent="Podcast list could not be loaded.";});
+
 fetch("episodes.json").then(r=>r.json()).then(d=>{EPS=d;applyFilters();refreshDownloads();
   const epId=new URLSearchParams(location.search).get("ep");
   if(epId&&EPS.some(x=>x.id===epId))openDetail(epId);})
