@@ -427,7 +427,7 @@ footer .rule{width:60px;height:1px;background:var(--gold-dim);margin:0 auto 20px
 
 <section id="podcasts" style="display:none">
   <div class="sec-head"><h2>L/L Research <em>podcast</em></h2><span class="count" id="podCount"></span></div>
-  <p class="pod-note">The Law of One Podcast, by L/L Research — Jim McCarty, Gary Bean and Austin Bridges, talking through the material in their own words. These are L/L's own episodes, not Voices narrations. Audio is hosted by L/L Research and plays straight from their server; nothing is rehosted here. Summaries are from the full transcripts. <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">L/L Research</a> · <a href="https://podcasts.apple.com/us/podcast/l-l-researchs-law-of-one-podcast/id1000230848" target="_blank" rel="noopener">Apple Podcasts</a></p>
+  <p class="pod-note">The Law of One Podcast, by L/L Research — Jim McCarty, Gary Bean and Austin Bridges, talking through the material in their own words. These are L/L's own episodes, not Voices narrations. Audio is hosted by L/L Research and plays straight from their server; nothing is rehosted here. (No visualizer or offline download for podcasts — L/L's server does not send the CORS headers those need, so podcasts play as plain audio.) Summaries are from the full transcripts. <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">L/L Research</a> · <a href="https://podcasts.apple.com/us/podcast/l-l-researchs-law-of-one-podcast/id1000230848" target="_blank" rel="noopener">Apple Podcasts</a></p>
   <div class="finder">
     <div class="find-search">
       <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -728,11 +728,39 @@ const ORB_SVG='<svg class="orb" viewBox="0 0 200 200" preserveAspectRatio="xMidY
   +'<circle cx="100" cy="100" r="5" fill="rgba(232,200,118,.9)" stroke="none"/></g></svg>';
 
 /* ============ audio engine ============ */
-const audio=new Audio(); audio.preload="none";
-/* CORS mode is required: the visualizer feeds this element into Web Audio,
-   and a cross-origin MP3 without it plays silence once connected. R2 and
-   GitHub raw both serve Access-Control-Allow-Origin: *, so this is safe. */
+/* `audio` is a let, not a const: switching between narrations (Web Audio
+   visualizer) and podcasts (plain, no CORS) replaces the element with a
+   fresh one. Once an element has been routed through
+   createMediaElementSource, its clock stalls if the graph is later
+   disconnected, so a fresh element is the only clean switch. */
+let audio=new Audio(); audio.preload="none";
+function freshAudio(forPodcast){
+  try{audio.pause();}catch(e){}
+  audio=new Audio(); audio.preload="none";
+  if(!forPodcast) audio.crossOrigin="anonymous";
+  bindAudio(audio);
+}
+/* CORS mode is required for narrations: the visualizer feeds this element
+   into Web Audio, and a cross-origin MP3 without it plays silence once
+   connected. R2 and GitHub raw both serve Access-Control-Allow-Origin: *,
+   so this is safe for narrations.
+   Podcasts are different: L/L's S3 bucket has NO CORS enabled, so a
+   crossOrigin="anonymous" podcast request fails outright (no
+   Access-Control-Allow-Origin header) and the browser refuses to load it.
+   Podcasts therefore play as a plain <audio> element — no crossOrigin,
+   no Web Audio graph, no visualizer, no fetch/cache/prefetch — which
+   needs no CORS at all. podAudioMode tracks which mode is active. */
 audio.crossOrigin="anonymous";
+let podAudioMode=false, audioNode=null;
+function teardownAudioGraph(){
+  /* Disconnect a previously-created MediaElementSource so a podcast
+     loaded after a narration is not routed through Web Audio (which
+     would output silence for a non-CORS source). The next narration
+     recreates the graph on play. */
+  if(audioNode){try{audioNode.disconnect();}catch(e){} audioNode=null;}
+  if(analyser){try{analyser.disconnect();}catch(e){} analyser=null;}
+  AC=null; stopViz();
+}
 let detailOpen=false;
 
 /* Next/Prev stay within the current episode's theme. */
@@ -760,7 +788,9 @@ function goTheme(t){
   const h=$("allHead"); if(h) h.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function loadEpisode(e,autoplay){
-  currentPodId=null;
+  currentPodId=null; podAudioMode=false;
+  teardownAudioGraph();
+  freshAudio(false);
   currentId=e.id;
   audio.src=e.audio; audio.load();
   const pr=progFor(e.id);
@@ -799,10 +829,11 @@ const SLEEPS=[0,15,30,60,120]; let sleepIx=0, sleepTO=null;
 const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let AC=null, analyser=null, vizData=null, vizRAF=0, vizCanvas=null, vizCtx=null, vizLast=0;
 function ensureAudioGraph(){
-  if(AC||REDUCED)return;
+  if(podAudioMode||AC||REDUCED)return;
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     const node=AC.createMediaElementSource(audio);
+    audioNode=node;
     analyser=AC.createAnalyser(); analyser.fftSize=256; analyser.smoothingTimeConstant=.82;
     node.connect(analyser); analyser.connect(AC.destination);
     vizData=new Uint8Array(analyser.frequencyBinCount);
@@ -814,7 +845,7 @@ function ensureAudioGraph(){
    a suspended context plays silently while its clock advances. Every play
    tap therefore unlocks the graph synchronously, before audio.play(). */
 function unlockAudio(){
-  if(REDUCED)return;
+  if(podAudioMode||REDUCED)return;
   ensureAudioGraph();
   if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
 }
@@ -891,19 +922,21 @@ function prefetchNext(){
   if(nx&&i>=0){const l=document.createElement('link');l.rel='prefetch';l.as='audio';
     l.href=nx.audio;l.dataset.pref='1';document.head.appendChild(l);}
 }
-audio.addEventListener("play",()=>{paintPlayState();ensureAudioGraph();startViz();
+let lastSave=0;
+function bindAudio(el){
+el.addEventListener("play",()=>{paintPlayState();
+  if(!podAudioMode){ensureAudioGraph();startViz();}
   if(MUS.on)bedIn();});
-audio.addEventListener("pause",()=>{paintPlayState();stopViz();bedOut();
+el.addEventListener("pause",()=>{paintPlayState();stopViz();bedOut();
   if(currentId&&audio.duration&&isFinite(audio.duration))saveProg(currentId,audio.currentTime,audio.duration);});
-audio.addEventListener("ended",()=>{
+el.addEventListener("ended",()=>{
   stopViz();
   if(currentPodId){return;}
-  if(currentId){try{const p=getProg();delete p[currentId];localStorage.setItem("wfw_prog",JSON.stringify(p));}catch(e){}
+  if(currentId){try{const pr=getProg();delete pr[currentId];localStorage.setItem("wfw_prog",JSON.stringify(pr));}catch(e){}
     markPlayed(currentId);renderAll();}
   step(1,true,true);
 });
-let lastSave=0;
-audio.addEventListener("timeupdate",()=>{
+el.addEventListener("timeupdate",()=>{
   if(MUS.on&&MUS.ctx&&MUS.ctx.state==="suspended"&&!audio.paused)
     MUS.ctx.resume().then(()=>{if(MUS.on&&!audio.paused)bedIn();}).catch(()=>{});
   const d=audio.duration;
@@ -918,6 +951,8 @@ audio.addEventListener("timeupdate",()=>{
     if("mediaSession" in navigator){try{navigator.mediaSession.setPositionState({duration:d,playbackRate:audio.playbackRate||1,position:Math.min(audio.currentTime,d)});}catch(e){}}
   }
 });
+}
+bindAudio(audio);
 /* Draggable scrub bars (detail player + mini player). Pointer events with
    touch-action:none so a drag scrubs instead of scrolling the page — the
    old click-only bars could not be dragged, so going back mid-episode felt
@@ -1628,7 +1663,12 @@ function syncPodChrome(p){
   }
 }
 function loadPodcast(p,autoplay){
-  currentId=null; currentPodId=p.id;
+  /* Plain playback only: L/L's S3 bucket has no CORS, so crossOrigin,
+     Web Audio, fetch() and prefetch would all fail. A plain <audio>
+     element with no crossOrigin needs no CORS and plays natively. */
+  currentId=null; currentPodId=p.id; podAudioMode=true;
+  teardownAudioGraph();
+  freshAudio(true);
   audio.src=p.audio; audio.load();
   if(autoplay) audio.play().catch(()=>{});
   syncPodChrome(p);
@@ -1698,7 +1738,8 @@ function openPodDetail(id,autoplay){
   if(MUS.on)$("dMusic").classList.add('on');
   const sl=SLEEPS[sleepIx]; $("dSleep").textContent=sl?sl+' min':'Sleep'; $("dSleep").classList.toggle('on',!!sl);
   vizCanvas=$("dViz"); vizCtx=vizCanvas.getContext('2d'); sizeViz(); vizCanvas.classList.remove('live');
-  if(!audio.paused&&!audio.ended){ensureAudioGraph();startViz();}
+  drawVizIdle(); /* Podcasts have no visualizer: S3 has no CORS, so the
+    audio element must not be routed through Web Audio. */
   $("dShare").onclick=()=>{const url=location.origin+location.pathname+"?view=podcasts&pod="+p.n;
     if(navigator.share){navigator.share({title:"Law of One Podcast — "+p.title,url}).catch(()=>{});}
     else{navigator.clipboard.writeText(url).then(()=>toast("Link copied to clipboard")).catch(()=>{window.prompt("Copy this link:",url);});}};
