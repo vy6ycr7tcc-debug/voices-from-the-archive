@@ -829,7 +829,10 @@ const SLEEPS=[0,15,30,60,120]; let sleepIx=0, sleepTO=null;
 const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let AC=null, analyser=null, vizData=null, vizRAF=0, vizCanvas=null, vizCtx=null, vizLast=0;
 function ensureAudioGraph(){
-  if(podAudioMode||AC||REDUCED)return;
+  /* Never build the graph while hidden: a media element routed through a
+     suspended AudioContext plays silently in the background on iOS (see
+     the visibilitychange handler below). */
+  if(podAudioMode||AC||REDUCED||document.hidden)return;
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     const node=AC.createMediaElementSource(audio);
@@ -953,6 +956,56 @@ el.addEventListener("timeupdate",()=>{
 });
 }
 bindAudio(audio);
+/* ---- background playback on iOS -------------------------------------------
+   iOS Safari suspends the page's AudioContext when the tab is minimized or
+   the phone locks, and a media element routed through a suspended context
+   goes silent (its clock may keep advancing). Narrations are routed
+   through Web Audio for the visualizer, so they stopped the moment the
+   app was minimized. Podcasts already play as plain elements and are
+   unaffected.
+   Fix: while hidden, swap the narration to a fresh plain element at the
+   same position (no crossOrigin, no graph — plain playback needs no CORS
+   and keeps sounding in the background). While visible again, swap back
+   to a graph-routed element so the visualizer returns. A fresh element
+   is required each way: once an element has been through
+   createMediaElementSource its clock stalls after disconnect (same
+   lesson as the Dec 6 podcast fix). If the background play() is refused
+   (no gesture), the position is saved and one tap resumes it. */
+let bgSwap=null;
+function bgSwapToPlain(){
+  const e=EPS.find(x=>x.id===currentId); if(!e)return false;
+  bgSwap={t:audio.currentTime,rate:audio.playbackRate};
+  teardownAudioGraph();
+  freshAudio(false);
+  audio.removeAttribute("crossorigin");
+  audio.src=e.audio; audio.playbackRate=bgSwap.rate; audio.load();
+  audio.addEventListener("loadedmetadata",()=>{
+    try{if(bgSwap)audio.currentTime=bgSwap.t;}catch(err){}
+    audio.play().catch(()=>{});
+  },{once:true});
+  return true;
+}
+function bgSwapToGraph(){
+  const e=EPS.find(x=>x.id===currentId); if(!e)return;
+  const t=audio.currentTime, rate=audio.playbackRate, wasPlaying=!audio.paused;
+  bgSwap=null;
+  teardownAudioGraph();
+  freshAudio(false);
+  audio.src=e.audio; audio.playbackRate=rate; audio.load();
+  audio.addEventListener("loadedmetadata",()=>{
+    try{audio.currentTime=t;}catch(err){}
+    if(wasPlaying){unlockAudio();audio.play().catch(()=>{});}
+  },{once:true});
+}
+document.addEventListener("visibilitychange",()=>{
+  if(podAudioMode||REDUCED||!currentId)return;
+  if(document.hidden){
+    if(audio.paused||bgSwap)return;
+    bgSwapToPlain();
+  }else if(bgSwap){
+    bgSwapToGraph();
+  }
+});
 /* Draggable scrub bars (detail player + mini player). Pointer events with
    touch-action:none so a drag scrubs instead of scrolling the page — the
    old click-only bars could not be dragged, so going back mid-episode felt
