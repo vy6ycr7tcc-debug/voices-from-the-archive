@@ -1993,6 +1993,102 @@
     "summary": "Second-density reproduction, polarity in pre-incarnative agreements, and the sacramental body."
   },
   {
+    "id": "wfw1017",
+    "n": 1017,
+    "title": "Ra \u2014 Session 1",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 1",
+        "session_label": "session 1",
+        "archive_ref": "wfw:Ra_session-1.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 938,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-1_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 1, Session 1.",
+    "summary": "On first contact \u2014 tuning a new instrument and considering all creation as One Original Thought."
+  },
+  {
+    "id": "wfw1018",
+    "n": 1018,
+    "title": "Ra \u2014 Session 2",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 2",
+        "session_label": "session 2",
+        "archive_ref": "wfw:Ra_session-2.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 917,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-2_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 2, Session 2.",
+    "summary": "On query-based contact \u2014 agreeing to a book and communicating from the One to the One."
+  },
+  {
+    "id": "wfw1019",
+    "n": 1019,
+    "title": "Ra \u2014 Session 3",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 3",
+        "session_label": "session 3",
+        "archive_ref": "wfw:Ra_session-3.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 826,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-3_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 3, Session 3.",
+    "summary": "On ritual preparation \u2014 placing balancing artifacts, orienting the incense, and guarding the circle for service to others."
+  },
+  {
+    "id": "wfw1020",
+    "n": 1020,
+    "title": "Ra \u2014 Session 4",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 4",
+        "session_label": "session 4",
+        "archive_ref": "wfw:Ra_session-4.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1042,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-4_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 4, Session 4.",
+    "summary": "On pyramid initiation \u2014 tracing the shape's role and the central point of energy intersection."
+  },
+  {
     "id": "wfw069",
     "n": 69,
     "title": "Ra \u2014 Session 5",
@@ -2011,10 +2107,130 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 442,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-5_tc.mp3",
+    "duration_sec": 441,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-5_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 5, Session 5.",
     "summary": "The first steps of becoming a healer \u2014 purifying the self through discipline and exercise."
+  },
+  {
+    "id": "wfw1021",
+    "n": 1021,
+    "title": "Ra \u2014 Session 6",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 6",
+        "session_label": "session 6",
+        "archive_ref": "wfw:Ra_session-6.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1174,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-6_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 6, Session 6.",
+    "summary": "On healing energy \u2014 balancing the spiritual complex as a pathway for the great work."
+  },
+  {
+    "id": "wfw1022",
+    "n": 1022,
+    "title": "Ra \u2014 Session 7",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 7",
+        "session_label": "session 7",
+        "archive_ref": "wfw:Ra_session-7.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1027,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-7_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 7, Session 7.",
+    "summary": "On Confederation service \u2014 answering calls and integrating free will within the Law of One."
+  },
+  {
+    "id": "wfw1023",
+    "n": 1023,
+    "title": "Ra \u2014 Session 8",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 8",
+        "session_label": "session 8",
+        "archive_ref": "wfw:Ra_session-8.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1137,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-8_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 8, Session 8.",
+    "summary": "On dissemination and free will \u2014 trusting each entity to receive the opportunity it needs."
+  },
+  {
+    "id": "wfw1024",
+    "n": 1024,
+    "title": "Ra \u2014 Session 9",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 9",
+        "session_label": "session 9",
+        "archive_ref": "wfw:Ra_session-9.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 823,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-9_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 9, Session 9.",
+    "summary": "On the book's direction \u2014 asking about a publisher and the guarded nature of past incarnations."
+  },
+  {
+    "id": "wfw1025",
+    "n": 1025,
+    "title": "Ra \u2014 Session 10",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 10",
+        "session_label": "session 10",
+        "archive_ref": "wfw:Ra_session-10.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1157,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-10_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 10, Session 10.",
+    "summary": "On Maldek \u2014 tracing a technological civilization, its war, and the transfer of souls."
   },
   {
     "id": "wfw070",
@@ -2035,15 +2251,15 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 964,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-11_tc.mp3",
+    "duration_sec": 968,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-11_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 11, Session 11.",
     "summary": "What if Maldek had not destroyed itself \u2014 on planets that choose the negative path."
   },
   {
-    "id": "wfw071",
-    "n": 71,
-    "title": "Ra \u2014 Session 18",
+    "id": "wfw1026",
+    "n": 1026,
+    "title": "Ra \u2014 Session 12",
     "season": 1,
     "season_name": "Word for Word",
     "theme": "Ra \u2014 The Law of One",
@@ -2053,21 +2269,21 @@
     "sources": [
       {
         "entity": "Ra",
-        "date": "Session 18",
-        "session_label": "session 18",
-        "archive_ref": "wfw:Ra_session-18.mp3"
+        "date": "Session 12",
+        "session_label": "session 12",
+        "archive_ref": "wfw:Ra_session-12.mp3"
       }
     ],
     "interpretive": false,
-    "duration_sec": 1276,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-18_tc.mp3",
-    "transcript": "Word-for-word narration of session 18, Session 18.",
-    "summary": "Must the self be erased for enlightenment \u2014 on the proper role of the individual."
+    "duration_sec": 1244,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-12_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 12, Session 12.",
+    "summary": "On circle attunement \u2014 preparing potential guests through daily contemplation for future joining."
   },
   {
-    "id": "wfw072",
-    "n": 72,
-    "title": "Ra \u2014 Session 24",
+    "id": "wfw1027",
+    "n": 1027,
+    "title": "Ra \u2014 Session 13",
     "season": 1,
     "season_name": "Word for Word",
     "theme": "Ra \u2014 The Law of One",
@@ -2077,21 +2293,21 @@
     "sources": [
       {
         "entity": "Ra",
-        "date": "Session 24",
-        "session_label": "session 24",
-        "archive_ref": "wfw:Ra_session-24.mp3"
+        "date": "Session 13",
+        "session_label": "session 13",
+        "archive_ref": "wfw:Ra_session-13.mp3"
       }
     ],
     "interpretive": false,
-    "duration_sec": 861,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-24_tc.mp3",
-    "transcript": "Word-for-word narration of session 24, Session 24.",
-    "summary": "Atlantis, crystal weapons, and Earth\u2019s changes \u2014 why the Confederation grew cautious."
+    "duration_sec": 980,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-13_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 13, Session 13.",
+    "summary": "The Law of One book \u2014 starting at creation and following the evolution of humankind."
   },
   {
-    "id": "wfw073",
-    "n": 73,
-    "title": "Ra \u2014 Session 30",
+    "id": "wfw1028",
+    "n": 1028,
+    "title": "Ra \u2014 Session 14",
     "season": 1,
     "season_name": "Word for Word",
     "theme": "Ra \u2014 The Law of One",
@@ -2101,21 +2317,21 @@
     "sources": [
       {
         "entity": "Ra",
-        "date": "Session 30",
-        "session_label": "session 30",
-        "archive_ref": "wfw:Ra_session-30.mp3"
+        "date": "Session 14",
+        "session_label": "session 14",
+        "archive_ref": "wfw:Ra_session-14.mp3"
       }
     ],
     "interpretive": false,
-    "duration_sec": 979,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-30_tc.mp3",
-    "transcript": "Word-for-word narration of session 30, Session 30.",
-    "summary": "If creation is one, is all service service-to-self \u2014 defining mind, body, and spirit."
+    "duration_sec": 1191,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-14_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 14, Session 14.",
+    "summary": "Second-density striving toward self-awareness \u2014 third-density beings investing second-density forms with awareness."
   },
   {
-    "id": "wfw074",
-    "n": 74,
-    "title": "Ra \u2014 Session 37",
+    "id": "wfw1029",
+    "n": 1029,
+    "title": "Ra \u2014 Session 15",
     "season": 1,
     "season_name": "Word for Word",
     "theme": "Ra \u2014 The Law of One",
@@ -2125,232 +2341,16 @@
     "sources": [
       {
         "entity": "Ra",
-        "date": "Session 37",
-        "session_label": "session 37",
-        "archive_ref": "wfw:Ra_session-37.mp3"
+        "date": "Session 15",
+        "session_label": "session 15",
+        "archive_ref": "wfw:Ra_session-15.mp3"
       }
     ],
     "interpretive": false,
-    "duration_sec": 610,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-37_tc.mp3",
-    "transcript": "Word-for-word narration of session 37, Session 37.",
-    "summary": "Do we each have our own higher self \u2014 on the mind/body/spirit totality."
-  },
-  {
-    "id": "wfw075",
-    "n": 75,
-    "title": "Ra \u2014 Session 43",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 43",
-        "session_label": "session 43",
-        "archive_ref": "wfw:Ra_session-43.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 970,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-43.mp3",
-    "transcript": "Word-for-word narration of session 43, Session 43.",
-    "summary": "Cattle mutilations and thought-forms that feed on fear."
-  },
-  {
-    "id": "wfw076",
-    "n": 76,
-    "title": "Ra \u2014 Session 56",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 56",
-        "session_label": "session 56",
-        "archive_ref": "wfw:Ra_session-56.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 602,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-56.mp3",
-    "transcript": "Word-for-word narration of session 56, Session 56.",
-    "summary": "How does the pyramid shape work \u2014 on Giza and the focusing of energy."
-  },
-  {
-    "id": "wfw077",
-    "n": 77,
-    "title": "Ra \u2014 Session 62",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 62",
-        "session_label": "session 62",
-        "archive_ref": "wfw:Ra_session-62.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1196,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-62.mp3",
-    "transcript": "Word-for-word narration of session 62, Session 62.",
-    "summary": "Why the circle had to be re-walked \u2014 on psychic attack and ritual protection."
-  },
-  {
-    "id": "wfw078",
-    "n": 78,
-    "title": "Ra \u2014 Session 69",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 69",
-        "session_label": "session 69",
-        "archive_ref": "wfw:Ra_session-69.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1049,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-69.mp3",
-    "transcript": "Word-for-word narration of session 69, Session 69.",
-    "summary": "Why the instrument must not be touched \u2014 on ectoplasm and the trance state."
-  },
-  {
-    "id": "wfw079",
-    "n": 79,
-    "title": "Ra \u2014 Session 75",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 75",
-        "session_label": "session 75",
-        "archive_ref": "wfw:Ra_session-75.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1354,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-75.mp3",
-    "transcript": "Word-for-word narration of session 75, Session 75.",
-    "summary": "The final session of Book Three \u2014 on psychic attack during sacred music."
-  },
-  {
-    "id": "wfw080",
-    "n": 80,
-    "title": "Ra \u2014 Session 81",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 81",
-        "session_label": "session 81",
-        "archive_ref": "wfw:Ra_session-81.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1254,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-81.mp3",
-    "transcript": "Word-for-word narration of session 81, Session 81.",
-    "summary": "Why does channeling exhaust the instrument \u2014 the mechanism of contact weariness."
-  },
-  {
-    "id": "wfw081",
-    "n": 81,
-    "title": "Ra \u2014 Session 88",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 88",
-        "session_label": "session 88",
-        "archive_ref": "wfw:Ra_session-88.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1439,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-88.mp3",
-    "transcript": "Word-for-word narration of session 88, Session 88.",
-    "summary": "Our fifth-density negative companion \u2014 on psychic greetings and protection."
-  },
-  {
-    "id": "wfw082",
-    "n": 82,
-    "title": "Ra \u2014 Session 94",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 94",
-        "session_label": "session 94",
-        "archive_ref": "wfw:Ra_session-94.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1086,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-94.mp3",
-    "transcript": "Word-for-word narration of session 94, Session 94.",
-    "summary": "When the body hijacks the conversation \u2014 on red-ray catalyst and unconscious desire."
-  },
-  {
-    "id": "wfw083",
-    "n": 83,
-    "title": "Ra \u2014 Session 100",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 100",
-        "session_label": "session 100",
-        "archive_ref": "wfw:Ra_session-100.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 642,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-100.mp3",
-    "transcript": "Word-for-word narration of session 100, Session 100.",
-    "summary": "The tarot\u2019s transformation of mind \u2014 on the deep mind and its two paths."
+    "duration_sec": 1224,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-15_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 15, Session 15.",
+    "summary": "The use of the instrument \u2014 vital energy, tuning, and the pace of questioning."
   },
   {
     "id": "wfw084",
@@ -26251,318 +26251,6 @@
     "summary": "On channeling intensives with Q'uo \u2014 the energy body and chakra pain within the channel."
   },
   {
-    "id": "wfw1017",
-    "n": 1017,
-    "title": "Ra \u2014 Session 1",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 1",
-        "session_label": "session 1",
-        "archive_ref": "wfw:Ra_session-1.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 934,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-1_tc.mp3",
-    "transcript": "Word-for-word narration of session 1, Session 1.",
-    "summary": "On first contact \u2014 tuning a new instrument and considering all creation as One Original Thought."
-  },
-  {
-    "id": "wfw1018",
-    "n": 1018,
-    "title": "Ra \u2014 Session 2",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 2",
-        "session_label": "session 2",
-        "archive_ref": "wfw:Ra_session-2.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 918,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-2_tc.mp3",
-    "transcript": "Word-for-word narration of session 2, Session 2.",
-    "summary": "On query-based contact \u2014 agreeing to a book and communicating from the One to the One."
-  },
-  {
-    "id": "wfw1019",
-    "n": 1019,
-    "title": "Ra \u2014 Session 3",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 3",
-        "session_label": "session 3",
-        "archive_ref": "wfw:Ra_session-3.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 836,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-3_tc.mp3",
-    "transcript": "Word-for-word narration of session 3, Session 3.",
-    "summary": "On ritual preparation \u2014 placing balancing artifacts, orienting the incense, and guarding the circle for service to others."
-  },
-  {
-    "id": "wfw1020",
-    "n": 1020,
-    "title": "Ra \u2014 Session 4",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 4",
-        "session_label": "session 4",
-        "archive_ref": "wfw:Ra_session-4.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1039,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-4_tc.mp3",
-    "transcript": "Word-for-word narration of session 4, Session 4.",
-    "summary": "On pyramid initiation \u2014 tracing the shape's role and the central point of energy intersection."
-  },
-  {
-    "id": "wfw1021",
-    "n": 1021,
-    "title": "Ra \u2014 Session 6",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 6",
-        "session_label": "session 6",
-        "archive_ref": "wfw:Ra_session-6.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1183,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-6_tc.mp3",
-    "transcript": "Word-for-word narration of session 6, Session 6.",
-    "summary": "On healing energy \u2014 balancing the spiritual complex as a pathway for the great work."
-  },
-  {
-    "id": "wfw1022",
-    "n": 1022,
-    "title": "Ra \u2014 Session 7",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 7",
-        "session_label": "session 7",
-        "archive_ref": "wfw:Ra_session-7.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1028,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-7_tc.mp3",
-    "transcript": "Word-for-word narration of session 7, Session 7.",
-    "summary": "On Confederation service \u2014 answering calls and integrating free will within the Law of One."
-  },
-  {
-    "id": "wfw1023",
-    "n": 1023,
-    "title": "Ra \u2014 Session 8",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 8",
-        "session_label": "session 8",
-        "archive_ref": "wfw:Ra_session-8.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1140,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-8_tc.mp3",
-    "transcript": "Word-for-word narration of session 8, Session 8.",
-    "summary": "On dissemination and free will \u2014 trusting each entity to receive the opportunity it needs."
-  },
-  {
-    "id": "wfw1024",
-    "n": 1024,
-    "title": "Ra \u2014 Session 9",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 9",
-        "session_label": "session 9",
-        "archive_ref": "wfw:Ra_session-9.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 821,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-9_tc.mp3",
-    "transcript": "Word-for-word narration of session 9, Session 9.",
-    "summary": "On the book's direction \u2014 asking about a publisher and the guarded nature of past incarnations."
-  },
-  {
-    "id": "wfw1025",
-    "n": 1025,
-    "title": "Ra \u2014 Session 10",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 10",
-        "session_label": "session 10",
-        "archive_ref": "wfw:Ra_session-10.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1154,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-10_tc.mp3",
-    "transcript": "Word-for-word narration of session 10, Session 10.",
-    "summary": "On Maldek \u2014 tracing a technological civilization, its war, and the transfer of souls."
-  },
-  {
-    "id": "wfw1026",
-    "n": 1026,
-    "title": "Ra \u2014 Session 12",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 12",
-        "session_label": "session 12",
-        "archive_ref": "wfw:Ra_session-12.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1249,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-12_tc.mp3",
-    "transcript": "Word-for-word narration of session 12, Session 12.",
-    "summary": "On circle attunement \u2014 preparing potential guests through daily contemplation for future joining."
-  },
-  {
-    "id": "wfw1027",
-    "n": 1027,
-    "title": "Ra \u2014 Session 13",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 13",
-        "session_label": "session 13",
-        "archive_ref": "wfw:Ra_session-13.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 974,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-13_tc.mp3",
-    "transcript": "Word-for-word narration of session 13, Session 13.",
-    "summary": "The Law of One book \u2014 starting at creation and following the evolution of humankind."
-  },
-  {
-    "id": "wfw1028",
-    "n": 1028,
-    "title": "Ra \u2014 Session 14",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 14",
-        "session_label": "session 14",
-        "archive_ref": "wfw:Ra_session-14.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1179,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-14_tc.mp3",
-    "transcript": "Word-for-word narration of session 14, Session 14.",
-    "summary": "Second-density striving toward self-awareness \u2014 third-density beings investing second-density forms with awareness."
-  },
-  {
-    "id": "wfw1029",
-    "n": 1029,
-    "title": "Ra \u2014 Session 15",
-    "season": 1,
-    "season_name": "Word for Word",
-    "theme": "Ra \u2014 The Law of One",
-    "entities": [
-      "Ra"
-    ],
-    "sources": [
-      {
-        "entity": "Ra",
-        "date": "Session 15",
-        "session_label": "session 15",
-        "archive_ref": "wfw:Ra_session-15.mp3"
-      }
-    ],
-    "interpretive": false,
-    "duration_sec": 1221,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-15_tc.mp3",
-    "transcript": "Word-for-word narration of session 15, Session 15.",
-    "summary": "The use of the instrument \u2014 vital energy, tuning, and the pace of questioning."
-  },
-  {
     "id": "wfw1030",
     "n": 1030,
     "title": "Ra \u2014 Session 16",
@@ -26581,8 +26269,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1965,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-16_tc.mp3",
+    "duration_sec": 1959,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-16_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 16, Session 16.",
     "summary": "The Guardians' quarantine \u2014 free will and the balancing of dimensional interference."
   },
@@ -26605,10 +26293,34 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1913,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-17_tc.mp3",
+    "duration_sec": 1902,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-17_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 17, Session 17.",
     "summary": "Correcting the timeline \u2014 recalibrating Orion and Confederation arrivals in time/space."
+  },
+  {
+    "id": "wfw071",
+    "n": 71,
+    "title": "Ra \u2014 Session 18",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 18",
+        "session_label": "session 18",
+        "archive_ref": "wfw:Ra_session-18.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1271,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-18_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 18, Session 18.",
+    "summary": "Must the self be erased for enlightenment \u2014 on the proper role of the individual."
   },
   {
     "id": "wfw1032",
@@ -26629,8 +26341,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1327,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-19_tc.mp3",
+    "duration_sec": 1306,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-19_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 19, Session 19.",
     "summary": "The mechanism of evolution \u2014 the transition from second to third density and Earth's third-density development."
   },
@@ -26653,8 +26365,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1339,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-20_tc.mp3",
+    "duration_sec": 1318,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-20_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 20, Session 20.",
     "summary": "Second-density entities remaining after harvest \u2014 continuing the history of evolution into third density."
   },
@@ -26677,8 +26389,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1157,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-21_tc.mp3",
+    "duration_sec": 1147,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-21_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 21, Session 21.",
     "summary": "The instrument's reading of prior material \u2014 future contact and the vocabulary of communication."
   },
@@ -26701,8 +26413,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1113,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-22_tc.mp3",
+    "duration_sec": 1106,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-22_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 22, Session 22.",
     "summary": "The instrument's incense smell \u2014 lifelong dedication and the meshing of vibratory complexes."
   },
@@ -26725,10 +26437,34 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1053,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-23_tc.mp3",
+    "duration_sec": 1052,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-23_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 23, Session 23.",
     "summary": "The first Confederation contact \u2014 Egypt, Horus worship, and the search for a calling."
+  },
+  {
+    "id": "wfw072",
+    "n": 72,
+    "title": "Ra \u2014 Session 24",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 24",
+        "session_label": "session 24",
+        "archive_ref": "wfw:Ra_session-24.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 839,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-24_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 24, Session 24.",
+    "summary": "Atlantis, crystal weapons, and Earth\u2019s changes \u2014 why the Confederation grew cautious."
   },
   {
     "id": "wfw1037",
@@ -26749,8 +26485,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 697,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-25_tc.mp3",
+    "duration_sec": 695,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-25_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 25, Session 25.",
     "summary": "On the instrument's chest cold \u2014 a freely chosen substance, an Orion scheme, and preserved polarization through service and thankfulness."
   },
@@ -26773,8 +26509,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1371,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-26_tc.mp3",
+    "duration_sec": 1377,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-26_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 26, Session 26.",
     "summary": "On the contact setup \u2014 modifications affecting communication, the choice to continue, and the Law of One's availability across this cycle."
   },
@@ -26797,8 +26533,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1061,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-27_tc.mp3",
+    "duration_sec": 1047,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-27_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 27, Session 27.",
     "summary": "On beginning Book II \u2014 the one important aspect of being, Paul Shockley's pyramid query, and a remembered Atlantean service."
   },
@@ -26821,8 +26557,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 986,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-28_tc.mp3",
+    "duration_sec": 972,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-28_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 28, Session 28.",
     "summary": "On intelligent infinity \u2014 showing all as one, Larson's expanding unit-velocity concept, and its validity within one Logos."
   },
@@ -26845,10 +26581,34 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1134,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-29_tc.mp3",
+    "duration_sec": 1129,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-29_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 29, Session 29.",
     "summary": "On the sun as sub-Logos \u2014 differentiation within galactic patterns and the shared Logos of the galaxy's stars."
+  },
+  {
+    "id": "wfw073",
+    "n": 73,
+    "title": "Ra \u2014 Session 30",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 30",
+        "session_label": "session 30",
+        "archive_ref": "wfw:Ra_session-30.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 974,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-30_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 30, Session 30.",
+    "summary": "If creation is one, is all service service-to-self \u2014 defining mind, body, and spirit."
   },
   {
     "id": "wfw1042",
@@ -26869,8 +26629,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1092,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-31_tc.mp3",
+    "duration_sec": 1099,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-31_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 31, Session 31.",
     "summary": "On sexual energy transfer \u2014 the instrument's solo walks, bisexual reproduction, and potential release between polarized complexes."
   },
@@ -26893,8 +26653,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1039,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-32_tc.mp3",
+    "duration_sec": 1048,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-32_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 32, Session 32.",
     "summary": "On openings and protection \u2014 the instrument's recovery, awareness in actions and thoughts, and rituals or meditation for guarding against distortion."
   },
@@ -26917,8 +26677,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1124,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-33_tc.mp3",
+    "duration_sec": 1102,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-33_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 33, Session 33.",
     "summary": "On vital energies \u2014 individual responsibility, the instrument's care, and the support group's protection and energizing of the contact."
   },
@@ -26941,8 +26701,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1030,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-34_tc.mp3",
+    "duration_sec": 1025,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-34_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 34, Session 34.",
     "summary": "On exercise and harvest \u2014 the instrument's daily periods for physical strengthening, and penetration of intelligent infinity during the cycle."
   },
@@ -26965,8 +26725,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 723,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-35_tc.mp3",
+    "duration_sec": 731,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-35_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 35, Session 35.",
     "summary": "On historical catalyst \u2014 the rays of well-known figures, Franklin D. Roosevelt, and spiritual growth through the illusion's experiences."
   },
@@ -26989,10 +26749,34 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1226,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-36_tc.mp3",
+    "duration_sec": 1227,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-36_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 36, Session 36.",
     "summary": "On the mind/body/spirit complex totality \u2014 a resource for the higher self and the programming of experience."
+  },
+  {
+    "id": "wfw074",
+    "n": 74,
+    "title": "Ra \u2014 Session 37",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 37",
+        "session_label": "session 37",
+        "archive_ref": "wfw:Ra_session-37.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 594,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-37_tc-aria.mp3",
+    "transcript": "Word-for-word narration of session 37, Session 37.",
+    "summary": "Do we each have our own higher self \u2014 on the mind/body/spirit totality."
   },
   {
     "id": "wfw1048",
@@ -27013,8 +26797,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 673,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-38_tc.mp3",
+    "duration_sec": 676,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-38_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 38, Session 38.",
     "summary": "On replacing the instrument \u2014 the practice and harmonics required for this working."
   },
@@ -27037,8 +26821,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 828,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-39_tc.mp3",
+    "duration_sec": 821,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-39_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 39, Session 39.",
     "summary": "On the instrument's fragile feeling \u2014 the lingering physical effects of chemical ingestion."
   },
@@ -27061,8 +26845,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 931,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-40_tc.mp3",
+    "duration_sec": 916,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-40_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 40, Session 40.",
     "summary": "On the sub-Logos and white light \u2014 its prismatic separation, densities, and return in a new octave."
   },
@@ -27085,8 +26869,8 @@
       }
     ],
     "interpretive": false,
-    "duration_sec": 1368,
-    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-41_tc.mp3",
+    "duration_sec": 1377,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-41_tc-aria.mp3",
     "transcript": "Word-for-word narration of session 41, Session 41.",
     "summary": "On relocating the working \u2014 purifying and dedicating a place through meditation and ritual."
   },
@@ -27113,6 +26897,30 @@
     "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-42.mp3",
     "transcript": "Word-for-word narration of session 42, Session 42.",
     "summary": "On the balanced entity \u2014 remaining unswayed by emotion to discern the appropriate response."
+  },
+  {
+    "id": "wfw075",
+    "n": 75,
+    "title": "Ra \u2014 Session 43",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 43",
+        "session_label": "session 43",
+        "archive_ref": "wfw:Ra_session-43.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 970,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-43.mp3",
+    "transcript": "Word-for-word narration of session 43, Session 43.",
+    "summary": "Cattle mutilations and thought-forms that feed on fear."
   },
   {
     "id": "wfw1053",
@@ -27403,6 +27211,30 @@
     "summary": "Psychic attack on the instrument \u2014 weakness distortions met by an atmosphere of caring and psychic support."
   },
   {
+    "id": "wfw076",
+    "n": 76,
+    "title": "Ra \u2014 Session 56",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 56",
+        "session_label": "session 56",
+        "archive_ref": "wfw:Ra_session-56.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 602,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-56.mp3",
+    "transcript": "Word-for-word narration of session 56, Session 56.",
+    "summary": "How does the pyramid shape work \u2014 on Giza and the focusing of energy."
+  },
+  {
     "id": "wfw1065",
     "n": 1065,
     "title": "Ra \u2014 Session 57",
@@ -27521,6 +27353,30 @@
     "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-61.mp3",
     "transcript": "Word-for-word narration of session 61, Session 61.",
     "summary": "The instrument's improving vital energies \u2014 cyclic instreamings and mental efficiency with catalyst for lessons of love."
+  },
+  {
+    "id": "wfw077",
+    "n": 77,
+    "title": "Ra \u2014 Session 62",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 62",
+        "session_label": "session 62",
+        "archive_ref": "wfw:Ra_session-62.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1196,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-62.mp3",
+    "transcript": "Word-for-word narration of session 62, Session 62.",
+    "summary": "Why the circle had to be re-walked \u2014 on psychic attack and ritual protection."
   },
   {
     "id": "wfw1070",
@@ -27667,6 +27523,30 @@
     "summary": "The instrument's complete physical depletion \u2014 transferred energy from two group members enabling continued contact."
   },
   {
+    "id": "wfw078",
+    "n": 78,
+    "title": "Ra \u2014 Session 69",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 69",
+        "session_label": "session 69",
+        "archive_ref": "wfw:Ra_session-69.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1049,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-69.mp3",
+    "transcript": "Word-for-word narration of session 69, Session 69.",
+    "summary": "Why the instrument must not be touched \u2014 on ectoplasm and the trance state."
+  },
+  {
     "id": "wfw1076",
     "n": 1076,
     "title": "Ra \u2014 Session 70",
@@ -27787,6 +27667,30 @@
     "summary": "The instrument\u2019s condition and transmission \u2014 pain\u2019s effect on contact and the trance state."
   },
   {
+    "id": "wfw079",
+    "n": 79,
+    "title": "Ra \u2014 Session 75",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 75",
+        "session_label": "session 75",
+        "archive_ref": "wfw:Ra_session-75.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1354,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-75.mp3",
+    "transcript": "Word-for-word narration of session 75, Session 75.",
+    "summary": "The final session of Book Three \u2014 on psychic attack during sacred music."
+  },
+  {
     "id": "wfw1081",
     "n": 1081,
     "title": "Ra \u2014 Session 76",
@@ -27905,6 +27809,30 @@
     "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-80.mp3",
     "transcript": "Word-for-word narration of session 80, Session 80.",
     "summary": "The Hierophant archetype and the instrument\u2019s pain \u2014 correction, water therapy, and questioning garbled material."
+  },
+  {
+    "id": "wfw080",
+    "n": 80,
+    "title": "Ra \u2014 Session 81",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 81",
+        "session_label": "session 81",
+        "archive_ref": "wfw:Ra_session-81.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1254,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-81.mp3",
+    "transcript": "Word-for-word narration of session 81, Session 81.",
+    "summary": "Why does channeling exhaust the instrument \u2014 the mechanism of contact weariness."
   },
   {
     "id": "wfw1086",
@@ -28051,6 +27979,30 @@
     "summary": "The instrument's vital energy and censer placement \u2014 on altar geometry, chalice, candle, and the open book."
   },
   {
+    "id": "wfw081",
+    "n": 81,
+    "title": "Ra \u2014 Session 88",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 88",
+        "session_label": "session 88",
+        "archive_ref": "wfw:Ra_session-88.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1439,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-88.mp3",
+    "transcript": "Word-for-word narration of session 88, Session 88.",
+    "summary": "Our fifth-density negative companion \u2014 on psychic greetings and protection."
+  },
+  {
     "id": "wfw1092",
     "n": 1092,
     "title": "Ra \u2014 Session 89",
@@ -28171,6 +28123,30 @@
     "summary": "Polarity and the negative visitor \u2014 on service to others, service to self, and the foundation of illusion."
   },
   {
+    "id": "wfw082",
+    "n": 82,
+    "title": "Ra \u2014 Session 94",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 94",
+        "session_label": "session 94",
+        "archive_ref": "wfw:Ra_session-94.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 1086,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-94.mp3",
+    "transcript": "Word-for-word narration of session 94, Session 94.",
+    "summary": "When the body hijacks the conversation \u2014 on red-ray catalyst and unconscious desire."
+  },
+  {
     "id": "wfw1097",
     "n": 1097,
     "title": "Ra \u2014 Session 95",
@@ -28289,6 +28265,30 @@
     "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-99.mp3",
     "transcript": "Word-for-word narration of session 99, Session 99.",
     "summary": "On the instrument\u2019s energies and allergies \u2014 buttermilk, future food removal, and the small gold cross."
+  },
+  {
+    "id": "wfw083",
+    "n": 83,
+    "title": "Ra \u2014 Session 100",
+    "season": 1,
+    "season_name": "Word for Word",
+    "theme": "Ra \u2014 The Law of One",
+    "entities": [
+      "Ra"
+    ],
+    "sources": [
+      {
+        "entity": "Ra",
+        "date": "Session 100",
+        "session_label": "session 100",
+        "archive_ref": "wfw:Ra_session-100.mp3"
+      }
+    ],
+    "interpretive": false,
+    "duration_sec": 642,
+    "audio": "https://pub-8e7922afef144c8a81b657a25e424b0d.r2.dev/audio/Ra_session-100.mp3",
+    "transcript": "Word-for-word narration of session 100, Session 100.",
+    "summary": "The tarot\u2019s transformation of mind \u2014 on the deep mind and its two paths."
   },
   {
     "id": "wfw1102",
