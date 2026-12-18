@@ -251,3 +251,75 @@ nav{padding:5px 18px;min-height:56px}.brand{font-size:1.1rem;white-space:nowrap}
 
 .row{padding:10px}.row-meta{min-height:38px}.dlbtn{margin:-3px 0 -3px auto}
 .row-prog{margin-top:6px}
+
+/* ==== iPhone Duo + short screens, 2026-12-18 ====
+   The Duo cover display is 466x678pt with iOS keeping an 84pt strip
+   (clock, camera, Safari buttons) down the RIGHT edge, and Safari gives
+   the page 382x580. Installed as a PWA the page is full-bleed
+   (viewport-fit=cover), so anything pinned to right:14px — the close X
+   above all — sat underneath that strip. The CSS only ever respected
+   safe-area-inset-bottom. Now all four insets count everywhere, the X is
+   fixed to the visible viewport so scrolling a long sheet on a short
+   screen can't carry it away, and short heights get a compact sheet
+   whose transport fits without scrolling. */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+body{min-height:100dvh}
+nav{padding:calc(12px + var(--sat)) calc(18px + var(--sar)) 12px calc(18px + var(--sal))}
+main{padding-left:calc(16px + var(--sal));padding-right:calc(16px + var(--sar))}
+footer{padding-left:calc(20px + var(--sal));padding-right:calc(20px + var(--sar));
+  padding-bottom:calc(130px + var(--sab))}
+.minibar{padding-bottom:var(--sab)}
+.mini-inner{padding-left:calc(12px + var(--sal));padding-right:calc(12px + var(--sar))}
+.mini-prog{left:var(--sal);right:var(--sar)}
+.toast{bottom:calc(100px + var(--sab));max-width:min(90vw,calc(100vw - var(--sal) - var(--sar) - 24px))}
+.sheet{padding:calc(14px + var(--sat)) calc(12px + var(--sar)) calc(110px + var(--sab)) calc(12px + var(--sal));
+  overscroll-behavior:contain}
+.modal{height:100dvh}
+.chatlog{max-height:48dvh}
+.transcript-disclosure .tbody{max-height:55dvh}
+/* The X belongs to the viewport, not to the artwork. Fixed, inside every
+   safe area, above the sheet, big enough to hit half-asleep. On wide
+   screens it tracks the centred sheet's edge instead of the glass edge. */
+.detail-close,.detail-toprow .detail-close{position:fixed;z-index:90;width:48px;height:48px;
+  top:calc(10px + var(--sat));
+  right:max(calc(14px + var(--sar)),calc((100vw - 724px)/2 + 14px));
+  background:rgba(7,11,22,.86);border:1px solid rgba(201,169,106,.45);color:var(--ink);
+  backdrop-filter:blur(10px);box-shadow:0 4px 18px rgba(0,0,0,.55);
+  display:flex;align-items:center;justify-content:center}
+.detail-close svg{width:20px;height:20px}
+/* Sheets without artwork (Heart, Oracle): keep the heading clear of the X */
+.sheet-inner>.detail-body:first-child .detail-toprow{padding-right:58px}
+/* Short screens: Duo cover (580-678), inner landscape (543), small phones.
+   Machinery shrinks, tap targets don't: nothing interactive drops below 44px. */
+@media (max-height:720px){
+  nav{padding-top:calc(8px + var(--sat));padding-bottom:8px}
+  .viewtabs{padding:12px 0 2px}
+  .sec-head{margin:20px 0 10px}
+  .detail-art{height:66px}
+  .detail-body{padding:14px 18px 20px}
+  .detail-body h2{font-size:1.35rem;margin-bottom:6px}
+  .detail-meta{margin-bottom:10px}
+  .detail-toprow{margin-bottom:4px}
+  .player{padding:10px 12px 12px;margin-bottom:14px}
+  .viz{height:28px;margin-bottom:2px}
+  .p-top{margin:0 0 4px}
+  .p-controls .p-btn.main{width:64px;height:64px}
+  .p-utils{margin-top:10px}
+  .p-utils.keep{margin-top:6px}
+  .utilbtn{min-height:44px;padding:8px 14px}
+  .queue-note{margin-top:8px}
+  .bigplay{min-height:54px;margin-bottom:12px}
+  .cont-art{height:62px}
+  .sheet{padding-bottom:calc(96px + var(--sab))}
+}
+/* Cover-screen landscape and other very short viewports */
+@media (max-height:460px){
+  .detail-art{height:42px}
+  .viz{display:none}
+  .detail-body h2{font-size:1.2rem}
+  .mini-inner{padding-top:6px;padding-bottom:6px}
+  .mini-art{width:40px;height:40px}
+  .viewtabs{padding:8px 0 0}
+  .sec-head{margin:14px 0 8px}
+}
