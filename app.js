@@ -639,6 +639,7 @@ function queueForPlay(ep){
 }
 
 function applyFilters(opts={}){
+  const keep=opts.preserve?{y:window.scrollY,shown}:null;
   const s=S(), q=fold(s.q.trim()), tokens=q?q.split(/\s+/):[];
   let list=CAT.episodes.filter(ep=>view==="podcasts"?isPod(ep):!isPod(ep));
   if(view==="archive"){
@@ -700,6 +701,7 @@ function applyFilters(opts={}){
   /* Every active filter stays visible and removable above the list, even
      when its chip has scrolled out of the chip row. */
   const chips=[];
+  if(s.q.trim())chips.push(["q","“"+s.q.trim()+"”"]);
   if(view==="archive"&&activeTheme)chips.push(["theme",themeName(activeTheme)]);
   if(view==="archive"&&activeEntity!=="All")chips.push(["entity",activeEntity]);
   if(view==="archive"&&activeColl!=="All")chips.push(["coll",collName(activeColl)]);
@@ -709,21 +711,31 @@ function applyFilters(opts={}){
   $("activeFilter").innerHTML=chips.map(([k,l])=>
     `<button class="fchip on" data-clear="${k}">${esc(l)} ✕</button>`).join("");
   $("activeFilter").querySelectorAll("[data-clear]").forEach(b=>b.onclick=()=>{
-    const k=b.dataset.clear;
-    if(k==="theme"){activeTheme=null;renderTopics()}
-    else if(k==="entity"){activeEntity="All";$("entSel").value="All"}
-    else if(k==="coll"){activeColl="All";$("collSel").value="All"}
-    else if(k==="saved")S().saved=false;
-    else if(k==="hide"){S().hide=false;if(view==="archive")localStorage.setItem("wfw_hideplayed","0")}
-    else if(k==="dl"){S().dl=false;localStorage.setItem("wfw_showdl","0")}
-    syncChips();applyFilters()});
+    const k=b.dataset.clear, cur=navStack[navIx];
+    /* Removing the thing that brought him here is just going back, with
+       the scroll position he left behind. Anything else is a new place. */
+    if(cur&&((k==="q"&&cur.cause==="search")||(k==="theme"&&String(cur.cause).startsWith("theme:"))
+      ||cur.cause===k)){goBack();return}
+    navigateList("clear:"+k,()=>{
+      if(k==="q")S().q="";
+      else if(k==="theme")activeTheme=null;
+      else if(k==="entity"){activeEntity="All";$("entSel").value="All"}
+      else if(k==="coll"){activeColl="All";$("collSel").value="All"}
+      else if(k==="saved")S().saved=false;
+      else if(k==="hide"){S().hide=false;if(view==="archive")localStorage.setItem("wfw_hideplayed","0")}
+      else if(k==="dl"){S().dl=false;localStorage.setItem("wfw_showdl","0")}
+    });
+  });
   appendRows();
-  if(restore){const y=homeScroll;homeScroll=null;requestAnimationFrame(()=>window.scrollTo(0,y))}
+  const want=keep?keep.shown:(opts.shown||0);
+  while(shown<want&&shown<filtered.length)appendRows();
+  if(keep){window.scrollTo(0,keep.y);requestAnimationFrame(()=>window.scrollTo(0,keep.y))}
+  else if(restore){const y=homeScroll;homeScroll=null;requestAnimationFrame(()=>window.scrollTo(0,y))}
 }
 function goTheme(t){
-  view="archive"; syncTabs();
-  activeTheme=t; closeSheetQuiet(); renderTopics(); applyFilters({noRestore:true});
-  $("allHead").scrollIntoView({behavior:"smooth",block:"start"});
+  const cur=navStack[navIx];
+  if(cur&&cur.cause==="theme:"+t&&$("modal").hidden)return;
+  navigateList("theme:"+t,()=>{view="archive";activeTheme=t},{scroll:"head"});
 }
 
 /* ---------- the list row: choosing by the writing, keeping in place ---------- */
@@ -788,7 +800,7 @@ function toggleSaved(id){
     el.classList.toggle("on",on); el.setAttribute("aria-pressed",on?"true":"false");
     if(el.id==="dSave")el.textContent=on?"Saved ✓":"Save";});
   toast(on?"Saved for later":"Removed from saved");
-  if(S().saved&&!on&&$("modal").hidden)applyFilters();
+  if(S().saved&&!on&&$("modal").hidden)applyFilters({preserve:true});
 }
 
 /* ---------- topics: fifteen doorways first, an index for the rest ----------
@@ -842,7 +854,9 @@ function topicTap(e){
   const dl=e.target.closest("[data-tdl]");
   if(dl){downloadTopic(dl.dataset.tdl);return}
   const c=e.target.closest("[data-theme]"); if(!c)return;
-  if(activeTheme===c.dataset.theme){activeTheme=null;renderTopics();applyFilters()}
+  if(activeTheme===c.dataset.theme){const cur=navStack[navIx];
+    if(cur&&String(cur.cause).startsWith("theme:"))goBack();
+    else navigateList("clear:theme",()=>{activeTheme=null})}
   else goTheme(c.dataset.theme);
 }
 $("topics").addEventListener("click",topicTap);
@@ -1129,7 +1143,7 @@ function paintPlayer(){
   /* Auto-advance or a lock-screen skip while he's looking at the listening
      sheet: the sheet follows the episode instead of describing the old one. */
   if(ep&&sheetMode==="episode"&&sheetId&&sheetId!==P.id&&$("playerBox")&&!$("modal").hidden){
-    openEpisode(P.id,{keepScroll:true});return;
+    openEpisode(P.id,{keepScroll:true,nav:"replace"});return;
   }
   const box=$("playerBox");
   if(box&&ep){
@@ -1144,7 +1158,7 @@ function paintPlayer(){
           P.id=null;loadEpisode(id,{autoplay:true,queue:q,queueLabel:l,position:pos});renderEpState()};}}
     paintSpeed(); paintSleep();
   }
-  const tb=$("tbPlay"); if(tb)tb.innerHTML=audio.paused?I.play:I.pause;
+  renderThumbBar();
   paintTimes(); paintRowsNow();
 }
 function openSheet(html,keepScroll){
@@ -1163,34 +1177,222 @@ function closeSheetQuiet(){$("modal").hidden=true;document.body.style.overflow="
    thumb already is, inside the content area in every layout: its
    right edge stops 16pt before whatever column the shape reserved,
    and its foot stays clear of the home strip. On the full-bleed
-   cover that's x 166–366, y 572–636, the rectangle HARDWARE.md
+   cover that's x 154–366, y 572–636, the rectangle HARDWARE.md
    called safe everywhere.
 
-   Three things earn a place, and nothing else does. Close, always,
-   spelled out. Play or pause, and −15 for the sentence that went by
+   Back earns the first place in it, always, spelled out and
+   rightmost where the thumb lands. Then, in a sheet, transport:
+   play or pause, and −15 for the sentence that went by
    while he was drifting — but only when there's no doubt what they'd
    act on, so a sheet he's merely looking at doesn't borrow another
    episode's transport. Sleep and Note stay in the player where he
    sets them awake; a bar he'd have to read half-asleep would stop
    being a bar and start being a second interface. */
-let sheetCloseFn=null;
-function renderThumbBar(){
-  const bar=$("thumbBar");
-  if($("modal").hidden){bar.hidden=true;return}
-  const transport=!!P.id&&((sheetMode==="episode"&&P.id===sheetId)||
-    sheetMode==="heart"||sheetMode==="oracle");
-  bar.innerHTML=(transport?
-     `<button class="tb-back" id="tbBack" aria-label="Back 15 seconds">−15</button>`+
-     `<button class="tb-play" id="tbPlay" aria-label="Play or pause">${audio.paused?I.play:I.pause}</button>`:"")
-    +`<button class="detail-close tb-close" id="dClose" aria-label="Close">${I.close}<span>Close</span></button>`;
-  bar.hidden=false;
-  $("dClose").onclick=()=>(sheetCloseFn||closeSheet)();
-  if(transport){$("tbBack").onclick=()=>seekTo(effectiveTime()-15);
-    $("tbPlay").onclick=togglePlay}
+/* =====================================================================
+   Navigation — every place has a way back, and the bar holds it.
+
+   This is the pass Samuel had to ask for, and he was right to be
+   exhausted: the app had filters, sheets and tabs, but no back
+   button anywhere. A topic was a chip you could scroll away from,
+   search didn't even get a chip, My Heart opened an episode and
+   forgot the heart, related episodes replaced each other, and the
+   browser's own back left the app entirely because nothing ever
+   pushed a history entry. An installed app has no Safari chrome to
+   rescue anyone from that.
+
+   So places go on a stack now. A list place carries its whole state
+   — tab, both tabs' searches and filters, topic, voice, collection,
+   sort, how many rows were shown, and the scroll position. A sheet
+   place carries its episode or its heart search or its Oracle
+   conversation, its own scroll, and the list underneath it. Going
+   back restores the place, not an approximation of it.
+
+   The stack and the browser history are the same thing: every place
+   pushes a history entry, and popstate walks the stack, so Safari's
+   back, an edge swipe and the bar's Back button all do one thing.
+   ===================================================================== */
+let navStack=[],navIx=-1;
+const tabPlace={archive:{scroll:0,shown:40},podcasts:{scroll:0,shown:40}};
+const sheetEl=()=>$("modal").querySelector(".sheet");
+function listSnapshot(){
+  return {view,tab:{archive:{...TAB.archive},podcasts:{...TAB.podcasts}},
+    activeTheme,activeEntity,activeColl,sortMode,topicsOpen,
+    scroll:Math.round(window.scrollY),shown};
 }
-function closeSheet(){closeSheetQuiet();renderContinue()}
-$("scrim").onclick=closeSheet;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeSheet()});
+function listLabel(){
+  const s=S();
+  if(s.q.trim())return "“"+s.q.trim()+"”";
+  if(view==="archive"&&activeTheme)return themeName(activeTheme);
+  if(s.saved)return "Saved";
+  if(s.dl)return "Downloaded";
+  if(view==="archive"&&activeEntity!=="All")return activeEntity;
+  if(view==="archive"&&activeColl!=="All")return collName(activeColl);
+  if(s.hide)return view==="podcasts"?"Podcasts · unplayed":"Unplayed";
+  return view==="podcasts"?"Podcasts":"Home";
+}
+function restoreList(s){
+  view=s.view; TAB.archive={...s.tab.archive}; TAB.podcasts={...s.tab.podcasts};
+  activeTheme=s.activeTheme; activeEntity=s.activeEntity; activeColl=s.activeColl;
+  sortMode=s.sortMode; topicsOpen=s.topicsOpen;
+  if($("entSel").options.length)$("entSel").value=activeEntity;
+  if($("collSel").options.length)$("collSel").value=activeColl;
+  $("sortSel").value=sortMode;
+  syncTabs(); renderTopics(); renderContinue();
+  applyFilters({noRestore:true,shown:s.shown});
+  wasFiltered=filteredActive(); homeScroll=null;
+  const y=s.scroll;
+  window.scrollTo(0,y);
+  requestAnimationFrame(()=>window.scrollTo(0,y));
+  setTimeout(()=>{if($("modal").hidden&&Math.abs(window.scrollY-y)>4)window.scrollTo(0,y)},90);
+  paintShores();
+}
+function captureCurrent(){
+  const e=navStack[navIx]; if(!e)return;
+  if($("modal").hidden){
+    if(e.kind==="list"){e.state=listSnapshot();
+      tabPlace[view]={scroll:e.state.scroll,shown:e.state.shown}}
+    return;
+  }
+  e.sheetScroll=sheetEl().scrollTop;
+  if(e.kind==="heart"&&$("heartQ"))e.q=$("heartQ").value;
+  if(e.kind==="note"&&$("noteText"))e.draft=$("noteText").value;
+  if(e.kind==="episode")e.fromNote=sheetNoteTime;
+  if(e.kind==="oracle"&&$("oLog"))e.oracle={log:$("oLog").innerHTML,
+    attach:$("oAttach")?$("oAttach").checked:false,input:$("oInput")?$("oInput").value:""};
+}
+function underlyingList(){
+  return $("modal").hidden?listSnapshot():((navStack[navIx]&&navStack[navIx].list)||listSnapshot());
+}
+function entryUrl(e){
+  if(e.kind==="episode")return location.pathname+"?ep="+encodeURIComponent(e.id);
+  if(e.kind==="list"&&e.state.view==="podcasts")return location.pathname+"?view=podcasts";
+  return location.pathname;
+}
+function navCommit(e){
+  navStack.length=navIx+1; navStack.push(e); navIx++;
+  try{history.pushState({nav:navIx},"",entryUrl(e))}catch(err){}
+  renderThumbBar();
+}
+function navInit(){
+  navStack=[{kind:"list",cause:"home",label:listLabel(),state:listSnapshot()}]; navIx=0;
+  try{history.replaceState({nav:0},"",location.pathname+location.search)}catch(err){}
+  renderThumbBar();
+}
+/* Sheets join the stack the same way lists do. Next, Previous and
+   auto-advance replace the episode in place instead — playback moving
+   on isn't a place he chose, and Back shouldn't retrace the queue. */
+function navSheet(e,opts={}){
+  if(opts.nav==="none"||!navStack.length)return;
+  if(opts.nav==="replace"&&navStack[navIx]&&navStack[navIx].kind===e.kind){
+    Object.assign(navStack[navIx],e,{list:navStack[navIx].list});
+    try{history.replaceState({nav:navIx},"",entryUrl(navStack[navIx]))}catch(err){}
+    renderThumbBar(); return;
+  }
+  navCommit(e);
+}
+function restoreSheetScroll(e){
+  if(e.sheetScroll==null)return;
+  [0,130,450].forEach(ms=>setTimeout(()=>{
+    if(navStack[navIx]===e&&!$("modal").hidden)sheetEl().scrollTop=e.sheetScroll},ms));
+}
+function navGoTo(ix){
+  if(ix<0||ix>=navStack.length||ix===navIx&&false)return;
+  captureCurrent(); navIx=ix;
+  const e=navStack[navIx];
+  if(e.kind==="list"){closeSheetQuiet(); restoreList(e.state)}
+  else{
+    closeSheetQuiet(); restoreList(e.list);
+    if(e.kind==="episode")openEpisode(e.id,{nav:"none",fromNote:e.fromNote});
+    else if(e.kind==="heart")openHeart({nav:"none",q:e.q||""});
+    else if(e.kind==="oracle")openOracle(e.pre||null,{nav:"none",restore:e.oracle});
+    else if(e.kind==="note"){const ep=BYID.get(e.id); if(ep)openNoteEditor(ep,{nav:"none",draft:e.draft||""})}
+    restoreSheetScroll(e);
+  }
+  renderThumbBar();
+}
+addEventListener("popstate",e=>{
+  const ix=e.state&&e.state.nav;
+  if(typeof ix==="number"&&navStack[ix])navGoTo(ix);
+});
+function noteDirty(){
+  return sheetMode==="note"&&$("noteText")&&$("noteText").value.trim();
+}
+function goBack(){
+  if(navIx<=0){if(!$("modal").hidden)closeSheetQuiet();renderThumbBar();return}
+  if(noteDirty()&&!confirm("Leave this note unwritten?"))return;
+  if(history.state&&history.state.nav===navIx)history.back();
+  else navGoTo(navIx-1);
+}
+function navigateList(cause,mutate,opts={}){
+  captureCurrent();
+  closeSheetQuiet();
+  mutate();
+  syncTabs(); renderTopics(); renderContinue();
+  applyFilters({noRestore:true,shown:opts.shown});
+  wasFiltered=filteredActive(); homeScroll=null;
+  if(opts.scroll==="head"){
+    const y=Math.max(0,$("allHead").getBoundingClientRect().top+window.scrollY-66);
+    window.scrollTo(0,y);
+  }else if(typeof opts.scroll==="number")window.scrollTo(0,opts.scroll);
+  navCommit({kind:"list",cause,label:opts.label||listLabel(),state:listSnapshot()});
+  paintShores();
+}
+function clearListState(keepView){
+  const v=keepView?view:"archive";
+  view=v; activeTheme=null; activeEntity="All"; activeColl="All";
+  TAB[v]={...TAB[v],q:"",hide:false,dl:false,saved:false};
+  if($("entSel").options.length)$("entSel").value="All";
+  if($("collSel").options.length)$("collSel").value="All";
+}
+function goHome(){
+  if($("modal").hidden&&view==="archive"&&!filteredActive()){window.scrollTo({top:0,behavior:"smooth"});return}
+  navigateList("home",()=>clearListState(false),{scroll:0,label:"Home"});
+}
+function showAllHere(){
+  navigateList("clear-all",()=>clearListState(true),
+    {scroll:0,label:view==="podcasts"?"Podcasts":"Home"});
+}
+
+let sheetCloseFn=null;
+const Ihome='<svg class="ic" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/></svg>';
+const Iback='<svg class="ic" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+function renderThumbBar(){
+  const bar=$("thumbBar"), e=navStack[navIx], prev=navStack[navIx-1];
+  if(!e){bar.hidden=true;return}
+  const backBtn=(id)=>prev?`<button class="detail-close tb-close tb-navback" id="${id}" aria-label="Back to ${esc(prev.label||"where you were")}">${Iback}<span>Back</span></button>`:"";
+  const homeBtn=navIx>1?`<button class="tb-home" id="tbHome" aria-label="Home">${Ihome}</button>`:"";
+  if($("modal").hidden){
+    /* Home itself needs no bar. Everywhere else the bar is his way out,
+       and it says where he is, because a list scrolled deep doesn't. */
+    if(navIx<=0){bar.hidden=true;bar.innerHTML="";return}
+    bar.dataset.place="list";
+    bar.classList.toggle("above-mini",!$("minibar").hidden);
+    bar.innerHTML=`<span class="tb-place" title="${esc(e.label||"")}">${esc(e.label||"")}</span>`
+      +homeBtn+backBtn("tbNavBack");
+    bar.hidden=false;
+  }else{
+    bar.dataset.place="sheet"; bar.classList.remove("above-mini");
+    const transport=!!P.id&&((sheetMode==="episode"&&P.id===sheetId)||
+      sheetMode==="heart"||sheetMode==="oracle");
+    bar.innerHTML=(transport?
+       `<button class="tb-back" id="tbBack" aria-label="Back 15 seconds">−15</button>`+
+       `<button class="tb-play" id="tbPlay" aria-label="Play or pause">${audio.paused?I.play:I.pause}</button>`:"")
+      +homeBtn
+      +(prev?backBtn("dClose")
+            :`<button class="detail-close tb-close" id="dClose" aria-label="Close">${I.close}<span>Close</span></button>`);
+    bar.hidden=false;
+    if(transport){$("tbBack").onclick=()=>seekTo(effectiveTime()-15);
+      $("tbPlay").onclick=togglePlay}
+  }
+  const bk=$("dClose")||$("tbNavBack"); if(bk)bk.onclick=goBack;
+  const hm=$("tbHome"); if(hm)hm.onclick=goHome;
+}
+function closeSheet(){
+  if(!$("modal").hidden&&navIx>0){goBack();return}
+  closeSheetQuiet(); renderContinue(); renderThumbBar();
+}
+$("scrim").onclick=goBack;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)goBack()});
 
 /* =====================================================================
    The episode sheet — one sheet, two states. Looking at an episode that
@@ -1215,6 +1417,8 @@ function placeHorizon(){
 }
 function openEpisode(id,opts={}){
   const ep=BYID.get(id); if(!ep)return;
+  if(opts.nav!=="none"&&opts.nav!=="replace")captureCurrent();
+  const under=underlyingList();
   sheetId=id; sheetMode="episode";
   sheetNoteTime=opts.fromNote!=null?opts.fromNote:null;
   const v=variant(ep).v,pod=isPod(ep);
@@ -1240,6 +1444,8 @@ function openEpisode(id,opts={}){
   renderEpState();
   placeHorizon();
   loadEpisodeBody(ep);
+  navSheet({kind:"episode",id,label:titleOf(ep),list:under,
+    fromNote:opts.fromNote!=null?opts.fromNote:null,sheetScroll:sheetEl().scrollTop},opts);
 }
 const openDetail=openEpisode; /* the name the tests and old links know */
 function openPlayer(){if(P.id)openEpisode(P.id)}
@@ -1307,8 +1513,8 @@ function renderListening(ep,box){
   $("pPlay").onclick=togglePlay;
   $("pBack").onclick=()=>seekTo(effectiveTime()-15);
   $("pFwd").onclick=()=>seekTo(effectiveTime()+30);
-  $("pPrev").onclick=()=>{if(step(-1,true))openEpisode(P.id,{keepScroll:true})};
-  $("pNext").onclick=()=>{if(step(1,true))openEpisode(P.id,{keepScroll:true})};
+  $("pPrev").onclick=()=>{if(step(-1,true))openEpisode(P.id,{keepScroll:true,nav:"replace"})};
+  $("pNext").onclick=()=>{if(step(1,true))openEpisode(P.id,{keepScroll:true,nav:"replace"})};
   $("pSpeed").onclick=cycleSpeed; $("pSleep").onclick=cycleSleep;
   $("pMusic").onclick=musicToggle;
   wireKeep(ep); paintSleep();
@@ -1342,7 +1548,8 @@ async function loadEpisodeBody(ep){
         const sec=+b.dataset.sec;
         if(P.id!==id){loadEpisode(id,{autoplay:true,...queueForPlay(ep),position:sec});renderEpState()}
         else seekTo(sec,{play:true});
-        $("modal").querySelector(".sheet").scrollTo({top:0,behavior:"smooth"})});
+        /* Stay in the moments. The thumb bar has pause; yanking the
+           sheet to the top lost the place he was reading. */});
       const tb=$("dTranscript");
       if(tb)tb.onclick=async()=>{
         const body=$("dTranscriptBody");
@@ -1450,7 +1657,7 @@ async function toggleDownload(ep){
     if(!confirm("Remove this download?"))return;
     try{const c=await caches.open(AUDIO_CACHE);await c.delete(audioURL(ep))}catch(e){}
     dlDone.delete(ep.id); paintDl(ep.id); paintTopicsDl(); toast("Offline copy removed");
-    if(S().dl)applyFilters(); return;
+    if(S().dl)applyFilters({preserve:true}); return;
   }
   dlProg[ep.id]=0; paintDl(ep.id);
   try{await fetchAndCache(ep); delete dlProg[ep.id]; dlDone.add(ep.id);
@@ -1507,12 +1714,14 @@ async function downloadTopic(id){
   toast(job.cancel?`Stopped. ${ok} session${ok===1?"":"s"} saved; tap the button to continue later`
     :fail?`Saved ${ok} of ${missing.length} sessions — ${fail} failed, tap the button to retry`
     :"Topic saved for offline listening");
-  if(S().dl)applyFilters();
+  if(S().dl)applyFilters({preserve:true});
 }
 
 /* ---------- My Heart ---------- */
 function paintHeartBadge(){const b=$("heartBadge");b.hidden=!HEART.length;b.textContent=HEART.length>99?"99+":HEART.length}
-function openNoteEditor(ep){
+function openNoteEditor(ep,opts={}){
+  if(opts.nav!=="none")captureCurrent();
+  const under=underlyingList();
   sheetMode="note"; sheetId=ep.id;
   const pr=progFor(ep.id);
   const at=P.id===ep.id?Math.round(effectiveTime()):(pr&&pr.s>2?Math.round(pr.s):null);
@@ -1528,16 +1737,20 @@ function openNoteEditor(ep){
   placeHorizon();
   /* Back to the exact sheet state he came from — if he was listening,
      he's listening again, scrub bar and all. One sheet makes that free. */
-  const back=()=>openEpisode(ep.id);
-  sheetCloseFn=back; renderThumbBar(); $("noteCancel").onclick=back;
+  if(opts.draft)$("noteText").value=opts.draft;
+  const back=goBack;
+  $("noteCancel").onclick=back;
+  navSheet({kind:"note",id:ep.id,label:"Note",list:under},opts);
   $("noteSave").onclick=()=>{const t=$("noteText").value.trim();
     if(!t){toast("Write something first");return}
     HEART.unshift({id:(crypto.randomUUID?crypto.randomUUID():"h"+Date.now()),episodeId:ep.id,
       episodeTitle:titleOf(ep),text:t,createdAt:Date.now(),audioTime:at,lang:LANG});
-    store.set("vfa:heart:v1",HEART);paintHeartBadge();toast("Kept in your heart");back()};
+    store.set("vfa:heart:v1",HEART);paintHeartBadge();$("noteText").value="";toast("Kept in your heart");back()};
   setTimeout(()=>{const ta=$("noteText");if(ta)ta.focus()},80);
 }
-function openHeart(){
+function openHeart(opts={}){
+  if(opts.nav!=="none")captureCurrent();
+  const under=underlyingList();
   sheetMode="heart"; sheetId=null;
   openSheet(`<div class="sheet-shore sheet-place" data-hz><div class="detail-art">${sceneHTML("heart","sheet")}${orbHTML("heart")}</div><div class="detail-body">
    <div class="detail-toprow"><div class="detail-kicker" style="margin:0">Your notes, kept</div>
@@ -1546,10 +1759,11 @@ function openHeart(){
    <div class="heart-tools"><input class="heart-search" id="heartQ" type="search" placeholder="Search your notes…" autocomplete="off">
    <button class="btn" id="heartExport">Export</button></div><div id="heartList"></div></div></div>`);
   placeHorizon();
-  $("dClose").onclick=closeSheet;
+  $("heartQ").value=opts.q||"";
   $("heartQ").addEventListener("input",e=>renderHeart(e.target.value));
   $("heartExport").onclick=exportHeart;
-  renderHeart("");
+  renderHeart(opts.q||"");
+  navSheet({kind:"heart",label:"My Heart",list:under,q:opts.q||""},opts);
 }
 function renderHeart(q){
   q=(q||"").toLowerCase();
@@ -1641,7 +1855,9 @@ function speakText(text,btn){
 }
 try{if("speechSynthesis" in window){speechSynthesis.getVoices();
   speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices()}catch(e){}}}}catch(e){}
-async function openOracle(pre){
+async function openOracle(pre,opts={}){
+  if(opts.nav!=="none")captureCurrent();
+  const under=underlyingList();
   sheetMode="oracle"; sheetId=null;
   openSheet(`<div class="sheet-shore sheet-place oracle-shore" data-hz><div class="detail-art">${sceneHTML("oracle","sheet")}${orbHTML("oracle")}</div><div class="detail-body">
    <div class="detail-toprow"><div class="detail-kicker" style="margin:0">One oracle · twenty-two archetypes</div>
@@ -1649,7 +1865,7 @@ async function openOracle(pre){
    <h2>The <em>Oracle</em></h2>
    <div id="oracleBody"><p class="pod-note">Listening…</p></div></div></div>`);
   placeHorizon();
-  $("dClose").onclick=closeSheet;
+  navSheet({kind:"oracle",label:"The Oracle",list:under,pre:pre||null},opts);
   if(!oracleStations){try{const r=await fetch(ORACLE_URL+"/stations");const d=await r.json();
       oracleStations=d.stations&&d.stations.length?d.stations:STATION_FALLBACK}catch(e){oracleStations=STATION_FALLBACK}
     if(!oracleStations.some(s=>s.id==="overall"))oracleStations=[STATION_FALLBACK[0],...oracleStations]}
@@ -1659,7 +1875,14 @@ async function openOracle(pre){
   <div class="chatlog" id="oLog"></div>
   <div class="heart-tools"><input class="heart-search" id="oInput" type="text" placeholder="Ask the archive…" autocomplete="off"><button class="btn primary" id="oSend">Ask</button></div>`;
   $("oStation").onchange=e=>oracleStation=e.target.value;
-  setTimeout(()=>{const i=$("oInput");if(i)i.focus()},80);
+  if(opts.restore){ /* the conversation he left, not a fresh silence */
+    $("oLog").innerHTML=opts.restore.log||"";
+    if($("oAttach"))$("oAttach").checked=!!opts.restore.attach;
+    $("oInput").value=opts.restore.input||"";
+    $("oLog").querySelectorAll(".msg.a").forEach(m=>{
+      const btn=m.querySelector(".speakbtn"),t=m.querySelector(".atext");
+      if(btn&&t)btn.onclick=()=>speakText(t.textContent,btn)});
+  }else setTimeout(()=>{const i=$("oInput");if(i)i.focus()},80);
   const send=async()=>{
     if(oracleBusy)return; const q=$("oInput").value.trim(); if(!q)return; $("oInput").value="";
     const log=$("oLog"); log.insertAdjacentHTML("beforeend",`<div class="msg q">${esc(q)}</div>`);
@@ -1704,22 +1927,55 @@ function setView(v){
   applyFilters({noRestore:true}); /* switching tabs never touches the player */
   paintShores();
   if(v==="podcasts"&&!DETAILS.podcasts)
-    loadDetails("podcasts").then(()=>{if(view==="podcasts"){renderContinue();applyFilters({noRestore:true})}}).catch(()=>{});
-  try{history.replaceState(null,"",location.pathname+(v==="podcasts"?"?view=podcasts":""))}catch(e){}
+    loadDetails("podcasts").then(()=>{if(view==="podcasts"&&$("modal").hidden){renderContinue();applyFilters({preserve:true})}}).catch(()=>{});
 }
-document.querySelectorAll("#viewTabs .pill").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+function goView(v){
+  if(v===view&&$("modal").hidden){window.scrollTo({top:0,behavior:"smooth"});return}
+  navigateList("view:"+v,()=>{view=v},
+    {scroll:tabPlace[v].scroll,shown:tabPlace[v].shown});
+  if(v==="podcasts"&&!DETAILS.podcasts)
+    loadDetails("podcasts").then(()=>{if(view==="podcasts"&&$("modal").hidden){renderContinue();applyFilters({preserve:true})}}).catch(()=>{});
+}
+document.querySelectorAll("#viewTabs .pill").forEach(b=>b.onclick=()=>goView(b.dataset.view));
+$("homeBtn").onclick=goHome;
+$("emptyClear").onclick=showAllHere;
 let searchTO;
 $("q").addEventListener("focus",()=>loadSearch().catch(()=>{}),{once:true});
-$("q").addEventListener("input",()=>{S().q=$("q").value;
+/* Search is a place, entered once. Later keystrokes refine that same
+   place, so Back leaves the search rather than deleting it a letter
+   at a time, and clearing the box is going back to where he typed it. */
+$("q").addEventListener("input",()=>{
   $("qClear").classList.toggle("show",!!$("q").value);
-  clearTimeout(searchTO);searchTO=setTimeout(async()=>{try{await loadSearch()}catch(e){}applyFilters()},160)});
-$("qClear").onclick=()=>{S().q="";$("q").value="";$("qClear").classList.remove("show");applyFilters()};
+  clearTimeout(searchTO);searchTO=setTimeout(async()=>{
+    try{await loadSearch()}catch(e){}
+    const val=$("q").value, cur=navStack[navIx];
+    if(!val.trim()){
+      if(cur&&cur.cause==="search"){goBack();return}
+      S().q="";applyFilters({preserve:true});return}
+    if(!cur||cur.cause!=="search"){
+      navigateList("search",()=>{S().q=val});
+    }else{
+      S().q=val; applyFilters();
+      cur.label=listLabel(); cur.state=listSnapshot(); renderThumbBar();
+    }
+  },160)});
+$("qClear").onclick=()=>{
+  const cur=navStack[navIx];
+  if(cur&&cur.cause==="search"){goBack();return}
+  S().q="";$("q").value="";$("qClear").classList.remove("show");applyFilters({preserve:true})};
 $("sortSel").value=sortMode;
-$("sortSel").onchange=e=>{sortMode=e.target.value;localStorage.setItem("wfw_sort",sortMode);applyFilters()};
-$("hidePlayedBtn").onclick=()=>{S().hide=!S().hide;
-  if(view==="archive")localStorage.setItem("wfw_hideplayed",S().hide?"1":"0"); syncChips(); applyFilters()};
-$("dlFilterBtn").onclick=()=>{S().dl=!S().dl; localStorage.setItem("wfw_showdl",S().dl?"1":"0"); syncChips(); applyFilters()};
-$("svFilterBtn").onclick=()=>{S().saved=!S().saved; syncChips(); applyFilters()};
+$("sortSel").onchange=e=>{sortMode=e.target.value;localStorage.setItem("wfw_sort",sortMode);
+  applyFilters({preserve:true}); const c=navStack[navIx]; if(c&&c.kind==="list")c.state=listSnapshot()};
+function toggleFilter(k,mutate){
+  const cur=navStack[navIx];
+  if(cur&&cur.cause===k&&S()[k==="hide"?"hide":k==="dl"?"dl":"saved"]){goBack();return}
+  navigateList(k,mutate);
+}
+$("hidePlayedBtn").onclick=()=>toggleFilter("hide",()=>{S().hide=!S().hide;
+  if(view==="archive")localStorage.setItem("wfw_hideplayed",S().hide?"1":"0")});
+$("dlFilterBtn").onclick=()=>toggleFilter("dl",()=>{S().dl=!S().dl;
+  localStorage.setItem("wfw_showdl",S().dl?"1":"0")});
+$("svFilterBtn").onclick=()=>toggleFilter("saved",()=>{S().saved=!S().saved});
 $("shuffleBtn").onclick=()=>{ /* "I don't want to choose tonight" — so it plays */
   const pool=filtered.length?filtered:CAT.episodes.filter(e=>!isPod(e));
   if(!pool.length)return;
@@ -1744,13 +2000,19 @@ async function boot(){
   const ents=new Map(); CAT.episodes.forEach(e=>(e.entities||[]).forEach(x=>ents.set(x,(ents.get(x)||0)+1)));
   $("entSel").innerHTML='<option value="All">All voices</option>'+[...ents.entries()].sort((a,b)=>b[1]-a[1])
     .map(([n,c])=>`<option value="${esc(n)}">${esc(n)} (${c})</option>`).join("");
-  $("entSel").onchange=e=>{activeEntity=e.target.value;applyFilters()};
+  $("entSel").onchange=e=>{const v=e.target.value;
+    if(v==="All"&&navStack[navIx]&&navStack[navIx].cause==="entity"){goBack();return}
+    navigateList(v==="All"?"clear:entity":"entity",()=>{activeEntity=v})};
   $("collSel").innerHTML='<option value="All">All</option>'+CAT.collections.filter(c=>c.tab==="archive")
     .map(c=>`<option value="${c.id}">${esc(c.titles.en)}</option>`).join("");
-  $("collSel").onchange=e=>{activeColl=e.target.value;applyFilters()};
+  $("collSel").onchange=e=>{const v=e.target.value;
+    if(v==="All"&&navStack[navIx]&&navStack[navIx].cause==="coll"){goBack();return}
+    navigateList(v==="All"?"clear:coll":"coll",()=>{activeColl=v})};
   renderTopics(); renderContinue(); paintHeartBadge(); paintShores($("podHead"));
   const sp=new URLSearchParams(location.search);
   setView(sp.get("view")==="podcasts"?"podcasts":"archive");
+  navInit();
+  if(sp.get("topic")&&THEMES[sp.get("topic")])goTheme(sp.get("topic"));
   await refreshDownloads(); paintTopicsDl();
   document.querySelectorAll(".row [data-dl]").forEach(el=>paintDl(el.dataset.dl));
   /* Restore what was playing into the mini player, paused at the exact
@@ -1768,7 +2030,8 @@ async function boot(){
     navigator.serviceWorker.register("./sw.js").catch(()=>{});
   window.__voicesReady=true;
 }
-window.Voices={state:()=>({id:P.id,queue:P.queue.slice(),queueLabel:P.queueLabel,pending:P.pending,
+window.Voices={nav:()=>({ix:navIx,stack:navStack.map(e=>({kind:e.kind,cause:e.cause||null,label:e.label,id:e.id||null}))}),
+  state:()=>({id:P.id,queue:P.queue.slice(),queueLabel:P.queueLabel,pending:P.pending,
   error:P.error,time:effectiveTime(),speed,paused:audio.paused,sheetId,sheetMode}),audio,
   water:()=>({on:MUS.on,created:!!MUS.el,paused:MUS.el?MUS.el.paused:null,
     volume:MUS.el?MUS.el.volume:null,loop:MUS.el?MUS.el.loop:null,
