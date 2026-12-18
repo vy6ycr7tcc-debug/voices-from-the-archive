@@ -639,8 +639,8 @@ chip("svFilterBtn",()=>showSaved,v=>showSaved=v);
 $("shuffleBtn").onclick=()=>{if(filtered.length)openDetail(filtered[Math.floor(Math.random()*filtered.length)].id)};
 $("heartBtn").onclick=openHeart; $("oracleBtn").onclick=()=>openOracle(null);
 $("cacheReset").onclick=async()=>{if(!confirm("Reset cached app data? Your notes, saved list, positions and downloads stay."))return;
-  try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("wfw-shell-next-")).map(k=>caches.delete(k)));
-    const reg=await navigator.serviceWorker.getRegistration("./");if(reg&&reg.scope.endsWith("/next/"))await reg.unregister()}catch(e){}
+  try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==AUDIO_CACHE).map(k=>caches.delete(k)));
+    const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}catch(e){}
   location.reload()};
 (function stars(){const c=$("stars"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
   for(let i=0;i<150;i++){x.fillStyle=`rgba(240,234,217,${.15+Math.random()*.5})`;x.beginPath();
