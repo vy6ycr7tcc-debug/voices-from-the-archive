@@ -3,14 +3,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Voices from the Archive</title>
 <meta name="description" content="AI-voiced, word-for-word narrations of the L/L Research channeling archive.">
-<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#070b16">
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#050b17">
 <link rel="apple-touch-icon" href="./icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./app.css?v=8">
+<link rel="stylesheet" href="./app.css?v=9">
 </head><body>
-<div class="cosmos"></div><canvas class="stars" id="stars" aria-hidden="true"></canvas>
 <nav><div class="brand">Voices <em>from the</em> Archive</div>
 <div class="nav-actions">
 <button class="iconbtn" id="heartBtn" aria-label="My Heart — your notes" title="My Heart"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg><span class="badge" id="heartBadge" hidden></span></button>
@@ -21,12 +20,11 @@
 <button class="pill on" data-view="archive" role="tab">Narrations</button>
 <button class="pill" data-view="podcasts" role="tab">Podcasts <small>107</small></button></div>
 
-<section id="contWrap" hidden><div class="sec-head"><h2>Continue <em>listening</em></h2></div>
-<div class="cont-row" id="contRow"></div></section>
+<section id="contWrap" hidden><div class="cont-row" id="contRow"></div></section>
 
 <section id="latestWrap" hidden><div id="featured"></div></section>
 
-<section id="podHead" hidden><div class="sec-head"><h2>L/L Research <em>podcast</em></h2></div>
+<section id="podHead" hidden data-hz><div class="scene" aria-hidden="true"><canvas data-shore="podcasts" data-kind="scene"></canvas></div><span class="sun" aria-hidden="true" style="left:78%"></span><div class="pod-words"><div class="kicker">A place of its own</div><h2>L/L Research <em>podcast</em></h2></div>
 <p class="pod-note">The Law of One Podcast, by L/L Research — Jim McCarty, Gary Bean and Austin Bridges, talking through the material in their own words. These are L/L's own episodes, not Voices narrations. Audio is hosted by L/L Research and plays straight from their server; nothing is rehosted here. (No offline download for podcasts — L/L's server does not send the CORS headers that needs, so podcasts play as plain audio.) Summaries are from the full transcripts. <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">L/L Research</a> · <a href="https://podcasts.apple.com/us/podcast/l-l-researchs-law-of-one-podcast/id1000230848" target="_blank" rel="noopener">Apple Podcasts</a></p>
 <div id="podResume"></div></section>
 
@@ -46,7 +44,7 @@
 <button class="fchip" id="shuffleBtn">Surprise me</button>
 <label class="fselect chipselect" id="collWrap"><span>Collection</span><select id="collSel"></select></label>
 </div></div>
-<div id="topicsWrap"><div class="sec-head"><h2>Topics</h2></div>
+<div id="topicsWrap"><div class="sec-head topics-head"><h2>Topics</h2><span class="sec-note">fifteen places to begin</span></div>
 <div class="topics" id="topics"></div>
 <button class="linkbtn topics-toggle" id="topicsToggle"></button>
 <div id="topicIndex" hidden></div></div>
@@ -62,7 +60,11 @@
 <footer><div class="rule"></div>Independent, AI-voiced, interpretive work · not affiliated with or endorsed by L/L Research
 <div style="margin-top:14px"><button class="linkbtn" id="cacheReset">Reset cached data</button></div></footer>
 
-<div class="modal" id="modal" hidden><div class="scrim" id="scrim"></div><div class="sheet"><div class="sheet-inner" id="sheetInner"></div></div></div>
+<div class="modal" id="modal" hidden><div class="scrim" id="scrim"></div><div class="sheet"><div class="sheet-inner" id="sheetInner"></div></div>
+<!-- The thumb bar: the sheet's way out, lower right where his thumb is.
+     It lives outside the scrolling sheet, so it never scrolls away and
+     never wanders under the cover camera. app.js fills it per sheet. -->
+<div class="thumbbar" id="thumbBar" hidden></div></div>
 
 <div class="minibar" id="minibar" hidden>
 <div class="mini-prog" id="miniProg" role="slider" aria-label="Seek"><div class="track"></div><div class="fill" id="miniFill"></div><div class="mini-thumb" id="miniThumb"></div></div>
@@ -79,5 +81,5 @@
      routed through Web Audio, and hide/show never touches it. That single
      decision is what makes the December resume bug impossible. -->
 <audio id="audio" preload="metadata"></audio>
-<script src="./app.js?v=8"></script>
+<script src="./app.js?v=9"></script>
 </body></html>

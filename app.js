@@ -14,6 +14,124 @@ next:'<svg class="ic" viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M5 5v14l1
 close:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400)}
 
+/* =====================================================================
+   The shape of the glass — iPhone Duo geometry the web won't tell us.
+
+   The cover camera is a hole the page doesn't know about. There is no
+   CSS env var for it, env(safe-area-inset-right) reports 0 in Safari
+   and 0 again in a status-kept installed app, and an installed app
+   launches in either of two layouts we don't control. So the insets
+   can't come from env() alone: the viewport's own shape says which
+   screen this is, and the measured hardware (HARDWARE.md, 2026-12-18)
+   says what to stay out of. env() still counts — every side takes the
+   larger of what the system reports and what the shape implies.
+
+   Width alone never decides. A normal tall iPhone is 390–440 wide,
+   right in the cover's range, but it's twice as tall as it is wide
+   and the cover never is, so height and ratio do the distinguishing.
+   The bands are ratios with slack rather than exact pixels, because
+   Display Zoom's point sizes were never published; the reserved
+   columns scale with the width for the same reason.
+
+   Where the shape can't say which side the hardware went, both sides
+   stay clear. Cover landscape is 678×466 held either way, with the
+   lens at the foot of the right column one way and the top of the
+   left the other, and an installed Split View half is 469×669 with
+   its rail on whichever edge is outer. Guessing a side would be
+   wrong half the time, so those shapes keep both columns empty and
+   the content lives between them. */
+const STANDALONE=()=>!!(window.navigator.standalone||
+  (window.matchMedia&&matchMedia("(display-mode: standalone)").matches));
+function duoShape(w,h){
+  const r=h/w, coarse=STANDALONE()||!window.matchMedia||matchMedia("(pointer: coarse)").matches;
+  const none={name:"plain",t:0,r:0,b:0,l:0};
+  if(!coarse)return none;                 /* a resized desktop window isn't a Duo */
+  const s=(n,ref)=>Math.round(n*w/ref);   /* columns scale if Display Zoom scaled the points */
+  if(w>=900&&w<=1010){                    /* inner, held wide: 951 wide either way */
+    if(h>=625)return {name:"inner-land-full",t:0,r:s(84,951),b:34,l:s(84,951)};
+    if(h>=500)return {name:"inner-land-safari",t:0,r:0,b:0,l:0};
+    return none;                          /* a big iPhone on its side, not the inner display */
+  }
+  if(w>=820&&w<900&&h>=610&&h<=720)
+    return {name:"inner-land-kept",t:0,r:0,b:34,l:0};       /* 867×669: window already excludes the rail */
+  if(w>=625&&w<=720&&h>=790){             /* inner portrait, 669 wide */
+    if(r>=1.38)return {name:"inner-port-full",t:s(82,669),r:0,b:34,l:0};  /* 669×951: status strip on top */
+    return {name:"inner-port",t:0,r:0,b:STANDALONE()?34:0,l:0};           /* kept 869 / Safari 867–902 */
+  }
+  if(w>=625&&w<=730&&h>=410&&h<=520&&r<.82)
+    return {name:"cover-land-full",t:0,r:s(85,678),b:34,l:s(85,678)};     /* 678×466: lens column, side unknown */
+  if(w>=540&&w<640&&h>=320&&h<=440)
+    return {name:"cover-land-safari",t:0,r:0,b:0,l:0};       /* 594×368/406: Safari keeps the lens outside */
+  if(w>=400&&w<=510&&r>=1.34&&r<=1.56&&h>=550&&h<=740){
+    /* 466×678 and 469×669 are nine points apart. The ratio tells them
+       apart even if Display Zoom moved both: the cover is the taller one. */
+    if(r>=1.44)return {name:"cover-full",t:0,r:s(84,466),b:34,l:0};
+    return {name:"split-full",t:0,r:s(84,469),b:34,l:s(84,469)};
+  }
+  if(w>=335&&w<430&&r>=1.42&&r<=1.92)
+    /* Cover in Safari (382×580/618), cover kept (382×678), two windows
+       (385×571–669). The window already stops at the rail in every one
+       of these, so there's no column to reserve — only the home strip
+       when this is the installed app. */
+    return {name:"compact-port",t:0,r:0,b:(STANDALONE()||h>=640)?34:0,l:0};
+  return none;
+}
+let geoState=null,geoProbe=null,metaFixTO=null;
+function envInsets(){
+  if(!geoProbe){geoProbe=document.createElement("div");geoProbe.setAttribute("aria-hidden","true");
+    geoProbe.style.cssText="position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;"+
+      "padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";
+    document.documentElement.appendChild(geoProbe)}
+  const c=getComputedStyle(geoProbe),n=v=>parseFloat(v)||0;
+  return {t:n(c.paddingTop),r:n(c.paddingRight),b:n(c.paddingBottom),l:n(c.paddingLeft)};
+}
+/* WebKit 322083: rotating an installed Duo app in the status-kept layout
+   leaves taps offset by ~82pt until something forces relayout, and
+   rewriting the viewport meta cleared it every time in the report.
+   Orientation flips only — never on a keyboard, never on a toolbar —
+   and the original value goes back 50ms later. No reload is involved. */
+function relayoutNudge(){
+  const m=document.querySelector('meta[name="viewport"]'); if(!m)return;
+  const orig=m.getAttribute("content");
+  if(!/viewport-fit=cover/.test(orig))return;
+  m.setAttribute("content",orig.replace("viewport-fit=cover","viewport-fit=auto"));
+  clearTimeout(metaFixTO);
+  metaFixTO=setTimeout(()=>{if(m.getAttribute("content")!==orig)m.setAttribute("content",orig)},50);
+}
+function applyGeometry(reason){
+  const w=window.innerWidth,h=window.innerHeight;
+  /* A keyboard isn't a new screen. Same width, much less height: keep
+     the shape we had, or the rail would vanish mid-note and the sheet
+     would jump under his thumbs. */
+  if(geoState&&w===geoState.w&&h<geoState.h*.85)return;
+  const prev=geoState, shape=duoShape(w,h), env=envInsets();
+  const ins={t:Math.max(shape.t,env.t),r:Math.max(shape.r,env.r),
+             b:Math.max(shape.b,env.b),l:Math.max(shape.l,env.l)};
+  const root=document.documentElement;
+  root.style.setProperty("--sat",ins.t+"px"); root.style.setProperty("--sar",ins.r+"px");
+  root.style.setProperty("--sab",ins.b+"px"); root.style.setProperty("--sal",ins.l+"px");
+  root.dataset.duo=shape.name;
+  geoState={w,h,shape:shape.name,ins};
+  if(prev&&Math.abs(w-prev.w)>40&&(w>h)!==(prev.w>prev.h)&&
+     (STANDALONE()||shape.name!=="plain"||prev.shape!=="plain"))relayoutNudge();
+  return geoState;
+}
+/* A fold is a resize with a timing quirk: innerWidth can still read the
+   cover's width right after opening. So never cache a width — measure
+   now, next frame, and again shortly after, and let the last honest
+   reading win. Playback isn't touched anywhere in here. */
+let geoTOs=[];
+function geometrySoon(){
+  applyGeometry("resize");
+  geoTOs.forEach(clearTimeout);
+  geoTOs=[0,130,420].map(ms=>setTimeout(()=>{requestAnimationFrame(()=>applyGeometry("settle"))},ms));
+}
+addEventListener("resize",geometrySoon);
+addEventListener("orientationchange",geometrySoon);
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{
+  if(!geoState||window.innerWidth!==geoState.w)geometrySoon()});
+applyGeometry("boot");
+
 /* ---------- language seam ----------
    Episodes carry languages:{en:{...}} today. Spanish arrives as languages.es
    episode by episode; variant() already falls back to English (and says so)
@@ -298,6 +416,203 @@ I.dl='<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 11.5
 I.share='<svg class="ic" viewBox="0 0 24 24"><path d="M12 16V5"/><path d="M8.5 8.5L12 5l3.5 3.5"/><path d="M6 12v7a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-7"/></svg>';
 I.music='<svg class="ic" viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>';
 
+/* ---------- the shoreline ----------
+   Every episode keeps one seeded twilight: the same hue, the same low sun,
+   the same glitter path, whether Samuel meets it as the home horizon, a
+   row in a list, the sheet, or the mini player. Scenes are painted once
+   onto a single canvas each — no SVG node forests in a windowed list, no
+   animation in lists, nothing for the battery to notice. Gold only appears
+   where light would: the sun, its glitter, the playing bars, the live edge
+   of progress. Active things are lit, never painted in. */
+const SHORE=new Map();
+function shoreRng(s){let a=s>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shoreOf(key){
+  if(SHORE.has(key))return SHORE.get(key);
+  const ep=BYID.get(key), r=shoreRng(hash("shore~"+key));
+  let hue,sun;
+  if(ep){
+    /* the episode's old artFor hue, carried across so a session still feels
+       like itself; the sun stays right of centre, where the words aren't */
+    const ent=(ep.entities&&ep.entities[0])||"Hatonn";
+    hue=((HUES[ent.replace(/\s/g,"")]??222)-12+hash(ep.id)%60+360)%360;
+    sun=.70+r()*.15;
+  }else if(key.startsWith("topic:")){
+    const fam=[186,198,214,228,244,260,276,322];
+    hue=(fam[hash(key)%fam.length]+hash(key+"h")%16)%360;
+    sun=.16+r()*.68; /* places along one coast: the sun moves as you walk */
+  }else{hue=key==="oracle"?252:key==="heart"?288:206; sun=key==="oracle"?.84:.80}
+  const sh={key,hue,sun,warm:.68+r()*.34,head:.24+r()*.14,headH:.7+r()*.6,
+    glitterSeed:hash(key+"~glitter"),starSeed:hash(key+"~stars"),waveSeed:hash(key+"~waves")};
+  SHORE.set(key,sh); return sh;
+}
+/* Twilight with the lightness capped where words live. The sky is dark at
+   the top for every seed, the rose band never gets bright enough to fight a
+   kicker, and only the last few pixels above the water reach amber. A
+   contact sheet across the catalog's hues is how these numbers were chosen. */
+function shoreSky(ctx,sh,y0,y1){
+  const h=sh.hue,w=sh.warm,g=ctx.createLinearGradient(0,y0,0,y1);
+  g.addColorStop(0,`hsl(${h},58%,4%)`);
+  g.addColorStop(.32,`hsl(${h},50%,9%)`);
+  g.addColorStop(.58,`hsl(${(h+14)%360},40%,15%)`);
+  g.addColorStop(.77,`hsl(${(h+40)%360},33%,20%)`);
+  g.addColorStop(.90,`hsl(338,${Math.round(34*w)}%,${Math.round(26*w+2)}%)`);
+  g.addColorStop(.975,`hsl(18,${Math.round(48*w)}%,38%)`);
+  g.addColorStop(1,`hsl(34,66%,56%)`);
+  return g;
+}
+function shoreWater(ctx,sh,y0,y1){
+  const h=sh.hue,g=ctx.createLinearGradient(0,y0,0,Math.max(y1,y0+1));
+  g.addColorStop(0,`hsl(328,24%,15%)`);
+  g.addColorStop(.07,`hsl(${(h+8)%360},38%,11%)`);
+  g.addColorStop(.30,`hsl(${h},44%,8%)`);
+  g.addColorStop(.70,`hsl(218,50%,6%)`);
+  g.addColorStop(1,`#050b17`);
+  return g;
+}
+function shoreHzLine(ctx,sh,W,alpha){
+  const s=sh.sun,g=ctx.createLinearGradient(0,0,W,0);
+  g.addColorStop(0,"rgba(233,176,116,0)");
+  g.addColorStop(Math.max(0,s-.42),`rgba(233,176,116,${.22*alpha})`);
+  g.addColorStop(s,`rgba(255,232,190,${alpha})`);
+  g.addColorStop(Math.min(1,s+.30),`rgba(233,176,116,${.30*alpha})`);
+  g.addColorStop(1,"rgba(233,176,116,0)");
+  return g;
+}
+function shoreGlow(ctx,x,y,rx,ry,alpha){
+  ctx.save(); ctx.translate(x,y); ctx.scale(1,ry/rx);
+  const g=ctx.createRadialGradient(0,0,0,0,0,rx);
+  g.addColorStop(0,`rgba(240,178,110,${alpha})`);
+  g.addColorStop(.55,`rgba(200,120,110,${alpha*.3})`);
+  g.addColorStop(1,"rgba(200,120,110,0)");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,rx,0,6.29); ctx.fill(); ctx.restore();
+}
+function shoreSun(ctx,x,y,r){
+  shoreGlow(ctx,x,y,r*4.6,r*4.6,.5);
+  const g=ctx.createRadialGradient(x,y-r*.16,r*.1,x,y,r);
+  g.addColorStop(0,"#fff6e0"); g.addColorStop(.4,"#f9dfae");
+  g.addColorStop(.72,"#efbe7e"); g.addColorStop(1,"#dd9a63");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,6.29); ctx.fill();
+}
+function shoreGlitter(ctx,sh,W,hz,depth,dimLeft){
+  const r=shoreRng(sh.glitterSeed),sunX=W*sh.sun,rows=Math.max(5,Math.round(depth/4.5));
+  for(let i=0;i<rows;i++){
+    const t=rows<2?0:i/(rows-1), y=hz+4+Math.pow(t,1.5)*depth;
+    const spread=7+t*W*.105, n=1+Math.round(r()*2+t*2);
+    for(let j=0;j<n;j++){
+      const cx=sunX+(r()-.5)*2*spread;
+      const w=(4+r()*14)*(.55+t*1.1)*(1-Math.abs(cx-sunX)/(spread*2.6));
+      if(w<2)continue;
+      const warm=r();
+      ctx.fillStyle=warm<.65?"#f7d79e":warm<.88?"#eeb287":"#e09a8a";
+      /* the words win: glitter that would sit behind a title steps back */
+      let a=(.95-t*.72)*(.45+r()*.55);
+      if(dimLeft&&cx<W*.74&&y<hz+118)a*=.30;
+      ctx.globalAlpha=Math.max(0,a);
+      const hh=t<.4?1.6:2.2;
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(cx-w/2,y,w,hh,1.2); else ctx.rect(cx-w/2,y,w,hh);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha=1;
+}
+function shoreStars(ctx,sh,W,hz,n){
+  const r=shoreRng(sh.starSeed);
+  for(let i=0;i<n;i++){
+    const x=r()*W,y=Math.pow(r(),1.5)*hz*.74,s=r();
+    ctx.globalAlpha=(.16+r()*.62)*(1-y/(hz*1.15));
+    ctx.fillStyle=s<.8?"#cdd8f5":"#f3e2c0";
+    ctx.beginPath(); ctx.arc(x,y,s<.85?.8:1.25,0,6.29); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function shoreHeadland(ctx,sh,W,hz,side,h){
+  const w=W*sh.head,x0=side<0?-10:W+10,x1=side<0?w:W-w;
+  ctx.beginPath(); ctx.moveTo(x0,hz+2);
+  ctx.bezierCurveTo(x0+(x1-x0)*.25,hz-h,x0+(x1-x0)*.55,hz-h*.82,x0+(x1-x0)*.78,hz-h*.34);
+  ctx.bezierCurveTo(x0+(x1-x0)*.92,hz-h*.08,x1,hz,x1,hz+2); ctx.closePath();
+  ctx.fillStyle="rgba(8,12,34,.94)"; ctx.fill();
+  ctx.strokeStyle="rgba(240,190,140,.20)"; ctx.lineWidth=1; ctx.stroke();
+}
+function shoreWaves(ctx,sh,W,H,hz){
+  const r=shoreRng(sh.waveSeed);
+  ctx.strokeStyle="rgba(150,195,235,.055)"; ctx.lineWidth=1;
+  for(let i=0;i<14;i++){
+    const y=hz+10+Math.pow(i/13,1.35)*Math.max(0,H-hz-16),amp=1.1+r()*1.6,len=90+r()*160,ph=r()*7;
+    ctx.beginPath();
+    for(let x=-10;x<=W+20;x+=14){const yy=y+Math.sin(x/len*6.28+ph)*amp;
+      x<0?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}
+    ctx.stroke();
+  }
+}
+/* One static painting per canvas. kind: scene (hero/sheet, sun is a DOM orb
+   so it can be the button), coast (a topic's or the latest's small horizon),
+   thumb (mini player, related). Same seed in, same shore out, at any size. */
+function paintShore(cv){
+  const kind=cv.dataset.kind||"scene", sh=shoreOf(cv.dataset.shore);
+  const W=cv.clientWidth,H=cv.clientHeight; if(!W||!H)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  const ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  if(kind==="coast"){
+    const hz=H*.58,sunX=W*sh.sun;
+    /* the sky only gathers near its own sun — the rest stays night */
+    ctx.save();
+    const m=ctx.createLinearGradient(0,0,W,0);
+    m.addColorStop(0,"rgba(0,0,0,0)"); m.addColorStop(Math.max(0,sh.sun-.42),"rgba(0,0,0,0)");
+    m.addColorStop(sh.sun,"rgba(0,0,0,1)"); m.addColorStop(Math.min(1,sh.sun+.42),"rgba(0,0,0,0)");
+    m.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=shoreSky(ctx,sh,0,hz); ctx.fillRect(0,0,W,hz);
+    ctx.globalCompositeOperation="destination-in"; ctx.fillStyle=m; ctx.fillRect(0,0,W,hz);
+    ctx.restore();
+    shoreGlow(ctx,sunX,hz,58,15,.8);
+    ctx.fillStyle="#f9e2b4"; ctx.beginPath(); ctx.arc(sunX,hz-3.2,4.4,0,6.29); ctx.fill();
+    ctx.fillStyle=shoreHzLine(ctx,sh,W,.95); ctx.fillRect(0,hz,W,1);
+    shoreGlitter(ctx,sh,W,hz,H-hz-4,false);
+    return;
+  }
+  if(kind==="thumb"){
+    const hz=H*.62;
+    ctx.fillStyle=shoreSky(ctx,sh,0,hz); ctx.fillRect(0,0,W,hz);
+    ctx.fillStyle=shoreWater(ctx,sh,hz,H); ctx.fillRect(0,hz,W,H-hz);
+    shoreStars(ctx,sh,W,hz,16);
+    shoreHeadland(ctx,sh,W,hz,-1,5*sh.headH);
+    shoreGlow(ctx,W*sh.sun,hz,W*.5,10,.7);
+    ctx.fillStyle=shoreHzLine(ctx,sh,W,1); ctx.fillRect(0,hz,W,1);
+    shoreSun(ctx,W*sh.sun,hz-4,Math.max(4,W*.11));
+    shoreGlitter(ctx,sh,W,hz,H-hz-3,false);
+    return;
+  }
+  const host=cv.closest("[data-hz]")||cv.parentElement;
+  const hz=host?Math.round(host.getBoundingClientRect().top-cv.getBoundingClientRect().top
+    +(parseFloat(getComputedStyle(host).getPropertyValue("--hz"))||180)):H*.55;
+  ctx.fillStyle=shoreSky(ctx,sh,0,hz); ctx.fillRect(0,0,W,hz);
+  ctx.fillStyle=shoreWater(ctx,sh,hz,H); ctx.fillRect(0,hz,W,H-hz);
+  shoreStars(ctx,sh,W,hz,W>700?150:95);
+  shoreHeadland(ctx,sh,W,hz,-1,(kind==="sheet"?18:14)*sh.headH);
+  if(kind==="sheet")shoreHeadland(ctx,sh,W,hz,1,8*sh.headH);
+  shoreWaves(ctx,sh,W,H,hz);
+  shoreGlow(ctx,W*sh.sun,hz,W*.34,26,.75);
+  ctx.fillStyle=shoreHzLine(ctx,sh,W,1); ctx.fillRect(0,hz,W,1);
+  if(cv.dataset.glitter!=="0")
+    shoreGlitter(ctx,sh,W,hz,Math.min(H-hz-6,W>700?200:170),true);
+  const fade=ctx.createLinearGradient(0,Math.max(hz,H-70),0,H);
+  fade.addColorStop(0,"rgba(5,11,23,0)"); fade.addColorStop(1,"#050b17");
+  ctx.fillStyle=fade; ctx.fillRect(0,Math.max(hz,H-70),W,70);
+}
+function paintShores(root){
+  requestAnimationFrame(()=>(root||document).querySelectorAll("canvas[data-shore]").forEach(paintShore));
+}
+let shoreResizeTO;
+addEventListener("resize",()=>{clearTimeout(shoreResizeTO);
+  shoreResizeTO=setTimeout(()=>paintShores(),160)});
+const sceneHTML=(key,kind,glitter)=>`<div class="scene" aria-hidden="true"><canvas data-shore="${esc(key)}" data-kind="${kind||"scene"}"${glitter===false?' data-glitter="0"':""}></canvas></div>`;
+const coastHTML=key=>`<canvas class="coast" data-shore="${esc(key)}" data-kind="coast" aria-hidden="true"></canvas>`;
+const orbHTML=key=>`<span class="sun" aria-hidden="true" style="left:${(shoreOf(key).sun*100).toFixed(1)}%"></span>`;
+const shoreVars=key=>{const s=shoreOf(key);return `--sunx:${(s.sun*100).toFixed(1)}%;--sh:${s.hue}`};
+const titleClass=t=>t.length>62?" t-long":t.length>40?" t-mid":"";
+
 /* Written dates everywhere. 2026-03-28 is for the catalog, not for him. */
 function writtenDate(iso){if(!iso)return "";
   const d=new Date(iso+"T00:00:00");
@@ -427,12 +742,12 @@ function rowHTML(ep){
   meta.push(`<span class="dur">${I.clock} ${fmt(v.duration_sec)}</span>`);
   if(pr&&pr.s>2)meta.push(`<span>${fmt(Math.max(0,v.duration_sec-pr.s))} left</span>`);
   if(deepOnly.has(ep.id))meta.push(`<span class="mentions">mentions “${esc(S().q.trim())}”</span>`);
-  return `<div class="row${P.id===ep.id?" now":""}" data-id="${ep.id}">
+  return `<div class="row${P.id===ep.id?" now":""}" data-id="${ep.id}" style="${shoreVars(ep.id)}">
    <div class="row-body">
     <div class="row-kicker">${kicker}${PLAYED.has(ep.id)?`<span class="played-inline"> · ${I.check} Played</span>`:""}</div>
     <button class="row-main" data-act="detail" aria-label="Details: ${esc(v.title)}">
      <h3>${esc(v.title)}</h3>${sum?`<div class="row-sum">${esc(sum)}</div>`:""}
-     ${f>0?`<div class="row-prog"><div style="width:${(f*100).toFixed(1)}%"></div></div>`:""}
+     ${f>0?`<div class="row-prog"><i style="width:${(f*100).toFixed(1)}%"></i></div>`:""}
     </button>
     <div class="row-meta">${meta.join("")}
      ${pod?"":`<button class="dlbtn${dlDone.has(ep.id)?" done":""}" data-dl="${ep.id}" data-act="dl" aria-label="Download for offline listening">${dlIcon(ep.id)}</button>`}
@@ -507,7 +822,7 @@ function renderTopics(){
   const byT=themesById();
   $("topics").innerHTML=CURATED.filter(([id])=>byT.has(id)).map(([id,ess])=>{
     const eps=byT.get(id),name=themeName(id);
-    return `<div class="topic-card${activeTheme===id?" on":""}" data-theme="${esc(id)}">
+    return `<div class="topic-card${activeTheme===id?" on":""}" data-theme="${esc(id)}">${coastHTML("topic:"+id)}
      <button class="topic-dl" data-tdl="${esc(id)}" aria-label="Download all sessions in ${esc(name)} for offline listening">${topicDlIcon(id)}</button>
      <button class="topic-main"><div class="topic-name">${esc(name)}</div>
      <div class="topic-ess">${esc(ess)}</div>
@@ -515,13 +830,13 @@ function renderTopics(){
   const rest=[...byT.entries()].filter(([id])=>!CURATED.some(([c])=>c===id))
     .sort((a,b)=>themeName(a[0]).localeCompare(themeName(b[0])));
   $("topicIndex").innerHTML=!topicsOpen?"":rest.map(([id,eps])=>`
-    <div class="tix${activeTheme===id?" on":""}" data-theme="${esc(id)}">
+    <div class="tix${activeTheme===id?" on":""}" data-theme="${esc(id)}" style="${shoreVars("topic:"+id)}">
      <button class="tix-main"><span class="tix-name">${esc(themeName(id))}</span>
      <span class="tix-count">${eps.length} session${eps.length>1?"s":""}</span></button>
      <button class="topic-dl" data-tdl="${esc(id)}" aria-label="Download all sessions in ${esc(themeName(id))} for offline listening">${topicDlIcon(id)}</button></div>`).join("");
   $("topicsToggle").textContent=topicsOpen?"Show fewer":`All topics · ${byT.size}`;
   $("topicIndex").hidden=!topicsOpen;
-  paintTopicsDl();
+  paintTopicsDl(); paintShores($("topicsWrap"));
 }
 function topicTap(e){
   const dl=e.target.closest("[data-tdl]");
@@ -540,19 +855,41 @@ function progressItems(){
     .map(([k,v])=>({id:k.split(":")[0],v,ep:BYID.get(k.split(":")[0])}))
     .filter(x=>x.ep&&x.v.s>3&&variant(x.ep).v.duration_sec-x.v.s>10)
     .sort((a,b)=>(b.v.t||0)-(a.v.t||0))}
-function contCard({ep,v}){const d=variant(ep).v.duration_sec,sum=summaryOf(ep);
-  return `<button class="cont-card" data-cont="${ep.id}"><div class="cont-art" style="${artFor(ep)}">${ORB}</div>
-   <div class="cont-body"><b>${esc(titleOf(ep))}</b>
-   ${sum?`<div class="cont-sum">${esc(sum)}</div>`:""}
-   <div class="cont-bar"><div style="width:${Math.min(99,v.s/d*100)}%"></div></div>
-   <span>Resume at ${fmt(v.s)} · ${fmt(d-v.s)} left${isPod(ep)?" · Podcast":""}</span></div></button>`}
+function contCard({ep,v}){
+  /* the podcast room's own resume: a water row, same shore as everywhere */
+  const d=variant(ep).v.duration_sec;
+  return `<button class="cont-card water-row" data-cont="${ep.id}" style="${shoreVars(ep.id)}">
+   <span class="wr-txt"><b>${esc(titleOf(ep))}</b>
+   <span class="wr-sub">Resume at ${fmt(v.s)} · ${fmt(d-v.s)} left${isPod(ep)?" · Podcast":""}</span></span>
+   <span class="wr-play">${P.id===ep.id&&!audio.paused?I.pause:I.play}</span>
+   <span class="cont-bar"><i style="width:${Math.min(99,v.s/d*100)}%"></i></span></button>`}
+function heroHTML({ep,v},rest){
+  const d=variant(ep).v.duration_sec,sum=summaryOf(ep),sh=shoreOf(ep.id);
+  const playing=P.id===ep.id&&!audio.paused;
+  return `<div class="hero" data-hz>${sceneHTML(ep.id,"scene")}
+   <button class="cont-card hero-main" data-cont="${ep.id}" aria-label="${playing?"Open":"Resume"} ${esc(titleOf(ep))} at ${fmt(v.s)}">
+    <span class="kicker">Continue <span class="warm">listening</span>${isPod(ep)?" · Podcast":""}</span>
+    <h1 class="${titleClass(titleOf(ep))}">${esc(titleOf(ep))}</h1>
+    ${sum?`<span class="hero-sum">${esc(sum)}</span>`:""}
+    <span class="tide"><i style="width:${Math.min(99,v.s/d*100)}%"></i></span>
+    <span class="resume-line"><b>${playing?"Playing":"Resume at "+fmt(v.s)}</b><span>· ${fmt(d-v.s)} left</span></span>
+   </button>
+   <button class="sun sun-play" data-cont="${ep.id}" style="left:${(sh.sun*100).toFixed(1)}%"
+     aria-label="${playing?"Pause":"Resume"} ${esc(titleOf(ep))}">${playing?I.pause:I.play}</button>
+  </div>
+  ${rest.length?`<div class="water-rows">${rest.map(contCard).join("")}</div>`:""}`}
 function renderContinue(){
-  const items=progressItems().slice(0,12);
-  $("contRow").innerHTML=items.map(contCard).join("");
+  const items=progressItems().slice(0,8);
+  /* Hero horizon for the most recent, the rest as plain water rows directly
+     beneath it — visible, not hiding behind swipe dots. Eight is the cap:
+     beyond that home stops being home, and the older ones still carry their
+     tide lines in every list they appear in. */
+  $("contRow").innerHTML=items.length?heroHTML(items[0],items.slice(1)):"";
   $("contWrap").hidden=!items.length||filteredActive()||view!=="archive";
-  /* The podcast room keeps only its own resume card. */
+  /* The podcast room keeps only its own resume. */
   const pod=progressItems().find(x=>isPod(x.ep));
   $("podResume").innerHTML=pod?contCard(pod):"";
+  paintShores($("contWrap"));
   renderLatest();
 }
 function latestEpisode(){
@@ -564,32 +901,39 @@ function latestEpisode(){
 function renderLatest(){
   const ep=latestEpisode(); if(!ep){$("featured").innerHTML="";return}
   const v=variant(ep).v,pr=progFor(ep.id);
-  $("featured").innerHTML=`<div class="featured" data-id="${ep.id}">
+  $("featured").innerHTML=`<div class="featured" data-id="${ep.id}">${coastHTML(ep.id)}
    <div class="feat-body">
     <button class="feat-main" data-act="detail">
-     <div class="feat-kicker">Latest session</div><h3>${esc(v.title)}</h3>
+     <div class="feat-kicker">Latest session · ${esc(writtenDate(ep.date))}</div><h3 class="${titleClass(v.title)}">${esc(v.title)}</h3>
      ${v.summary?`<div class="feat-sum">${esc(v.summary)}</div>`:""}</button>
-    <div class="feat-meta"><span>${esc(collName(ep.collection))}</span>
+    <div class="feat-meta"><span>${esc((ep.entities||[])[0]||collName(ep.collection))}</span>
      ${ep.theme?`<span>·</span><button class="tlink" data-theme="${esc(ep.theme)}">${esc(themeName(ep.theme))}</button>`:""}
      <span>·</span><span>${pr&&pr.s>2?"Resume at "+fmt(pr.s):fmt(v.duration_sec)}</span>
-     <span>·</span><span>${esc(writtenDate(ep.date))}</span>
-     ${PLAYED.has(ep.id)?'<span style="color:var(--gold-bright)">· Played</span>':""}</div>
+     ${PLAYED.has(ep.id)?'<span class="played-inline">· Played</span>':""}</div>
+   </div>
+   <div class="feat-actions">
+    <button class="svbtn${SAVED.has(ep.id)?" on":""}" data-sv="${ep.id}" data-act="save" aria-label="Save episode for later" aria-pressed="${SAVED.has(ep.id)}">${I.heart}</button>
+    <button class="dlbtn${dlDone.has(ep.id)?" done":""}" data-dl="${ep.id}" data-act="dl" aria-label="Download for offline listening">${dlIcon(ep.id)}</button>
    </div>
    <button class="playring" data-act="play" aria-label="${pr&&pr.s>2?"Resume":"Play"} the latest session">${P.id===ep.id&&!audio.paused?I.pause:I.play}</button>
   </div>`;
   $("latestWrap").hidden=filteredActive()||view!=="archive";
+  paintShores($("latestWrap"));
 }
 $("featured").addEventListener("click",e=>{
   const t=e.target.closest(".tlink[data-theme]"); if(t){goTheme(t.dataset.theme);return}
   const card=e.target.closest(".featured"); if(!card)return;
   const id=card.dataset.id;
-  if(e.target.closest('[data-act="play"]')){
+  if(e.target.closest('[data-act="save"]'))toggleSaved(id);
+  else if(e.target.closest('[data-act="dl"]'))toggleDownload(BYID.get(id));
+  else if(e.target.closest('[data-act="play"]')){
     if(P.id===id)togglePlay(); else loadEpisode(id,{autoplay:true,...queueForPlay(BYID.get(id))});
     renderLatest();
   }else openEpisode(id);
 });
 function contTap(e){const c=e.target.closest("[data-cont]");if(!c)return;
-  if(P.id===c.dataset.cont)openEpisode(c.dataset.cont);
+  if(P.id===c.dataset.cont&&c.classList.contains("sun-play")){togglePlay();renderContinue()}
+  else if(P.id===c.dataset.cont)openEpisode(c.dataset.cont);
   else loadEpisode(c.dataset.cont,{autoplay:true,queue:defaultQueue(BYID.get(c.dataset.cont)),
     queueLabel:defaultQueueLabel(BYID.get(c.dataset.cont))})}
 $("contRow").addEventListener("click",contTap);
@@ -669,37 +1013,59 @@ function startBars(canvas,ep){
   let cur=rest.slice(), target=rest.slice(), lastTarget=0, seed=hash(ep.id+"~")||7;
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
   const ctx=canvas.getContext("2d");
+  const sh=shoreOf(ep.id);
+  /* The canvas top is the waterline. Each of the 48 bars hangs from it in
+     dashes that thin and fade as they sink, brightest near the sun because
+     that's where the light is. Drawing only — playback state in, pixels
+     out, the audio stream untouched. */
   function draw(level,alpha){
     const dpr=Math.min(2,window.devicePixelRatio||1);
-    const w=canvas.clientWidth*dpr,h=44*dpr;
+    const w=canvas.clientWidth*dpr,h=canvas.clientHeight*dpr;
+    if(!w||!h)return;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-    ctx.clearRect(0,0,w,h); ctx.globalAlpha=alpha;
-    const n=48,bw=w/n,top=h*.92;
-    const g=ctx.createLinearGradient(0,h,0,0);
-    g.addColorStop(0,'rgba(138,111,62,.85)');g.addColorStop(1,'rgba(232,200,118,.95)');
-    ctx.fillStyle=g;
+    ctx.clearRect(0,0,w,h);
+    const n=48,bw=w/n,sunX=w*sh.sun;
+    /* the sun's column of light, faint, so the dashes have water to be in */
+    const col=ctx.createRadialGradient(sunX,0,0,sunX,0,w*.22);
+    col.addColorStop(0,`rgba(240,190,120,${.13*alpha})`); col.addColorStop(1,"rgba(240,190,120,0)");
+    ctx.fillStyle=col; ctx.fillRect(0,0,w,h);
     for(let i=0;i<n;i++){
-      const bh=Math.max(2*dpr,cur[i]*level*top),x=i*bw;
-      const r=Math.max(0,Math.min(3*dpr,(bw-3*dpr)/2)),wd=Math.max(1,bw-3*dpr);
-      ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(x+1.5*dpr,h-bh,wd,bh,r);else ctx.rect(x+1.5*dpr,h-bh,wd,bh);
-      ctx.fill();
+      const x=(i+.5)*bw, d=Math.abs(x-sunX)/w;
+      const env=.26+.74*Math.exp(-d*d*4.6);
+      const total=Math.max(3*dpr,cur[i]*level*(h-2*dpr)*(.48+.52*env));
+      let y=2*dpr, left=total, k=0;
+      while(left>1.5*dpr&&y<h){
+        const seg=Math.min(left,(3+((i*7+k*3)%6)) *dpr);
+        const f=1-(y)/(total+12*dpr);
+        ctx.globalAlpha=Math.max(.04,Math.min(1,f))*(.22+env*.78)*alpha;
+        ctx.fillStyle=d<.16?"#f6d69e":"#dfb47c";
+        const wd=Math.max(2.6*dpr,bw*.20);
+        ctx.beginPath();
+        if(ctx.roundRect)ctx.roundRect(x-wd/2,y,wd,seg,wd/2); else ctx.rect(x-wd/2,y,wd,seg);
+        ctx.fill();
+        y+=seg+(2+((i+k*2)%3))*dpr; left-=seg+3*dpr; k++;
+      }
     }
     ctx.globalAlpha=1;
   }
   if(REDUCED){requestAnimationFrame(()=>draw(1,.8));return}
+  let lastDraw=0,settled=false;
   const loop=t=>{
     if(!document.contains(canvas))return; /* sheet moved on; stop quietly */
+    requestAnimationFrame(loop);
+    if(t-lastDraw<33)return; /* 30fps is plenty for water; the battery matters more */
     const playing=P.id===ep.id&&!audio.paused;
+    if(!playing&&settled&&canvas.width===Math.round(canvas.clientWidth*Math.min(2,window.devicePixelRatio||1)))return; /* paused water rests; it doesn't repaint all night */
+    lastDraw=t;
     if(playing&&t-lastTarget>320){
       lastTarget=t;
       target=rest.map(v=>Math.max(.1,Math.min(1,v*(.62+rnd()*.62))));
     }
     if(!playing)target=rest;
     cur=cur.map((v,i)=>v+(target[i]-v)*.07);
+    settled=!playing&&cur.every((v,i)=>Math.abs(v-rest[i])<.004);
     const swell=playing?.82+.18*Math.sin(t/6000*2*Math.PI):1;
-    draw(swell,P.buffering&&P.id===ep.id?.35:playing?1:.42);
-    requestAnimationFrame(loop);
+    draw(swell,P.buffering&&P.id===ep.id?.35:playing?1:.5);
   };
   requestAnimationFrame(loop);
 }
@@ -756,7 +1122,9 @@ function paintPlayer(){
   $("minibar").hidden=!ep;
   if(ep){$("miniTitle").textContent=titleOf(ep);
     if($("miniArt").dataset.id!==ep.id){$("miniArt").dataset.id=ep.id;
-      $("miniArt").style.cssText=artFor(ep);$("miniArt").innerHTML=ORB}
+      $("miniArt").style.cssText="";
+      $("miniArt").innerHTML=`<canvas data-shore="${ep.id}" data-kind="thumb" aria-hidden="true"></canvas>`;
+      paintShores($("miniArt"))}
     $("mPlay").innerHTML=audio.paused?I.play:I.pause;$("mNext").innerHTML=I.next;}
   /* Auto-advance or a lock-screen skip while he's looking at the listening
      sheet: the sheet follows the episode instead of describing the old one. */
@@ -776,14 +1144,50 @@ function paintPlayer(){
           P.id=null;loadEpisode(id,{autoplay:true,queue:q,queueLabel:l,position:pos});renderEpState()};}}
     paintSpeed(); paintSleep();
   }
+  const tb=$("tbPlay"); if(tb)tb.innerHTML=audio.paused?I.play:I.pause;
   paintTimes(); paintRowsNow();
 }
 function openSheet(html,keepScroll){
   const sc=$("modal").querySelector(".sheet"), y=keepScroll?sc.scrollTop:0;
+  sheetCloseFn=null;                       /* each opener may claim it; the note editor does */
   $("sheetInner").innerHTML=html;$("modal").hidden=false;document.body.style.overflow="hidden";
   sc.scrollTop=y;
+  renderThumbBar();
 }
-function closeSheetQuiet(){$("modal").hidden=true;document.body.style.overflow="";sheetId=null;sheetMode=null}
+function closeSheetQuiet(){$("modal").hidden=true;document.body.style.overflow="";sheetId=null;sheetMode=null;$("thumbBar").hidden=true}
+/* =====================================================================
+   The thumb bar — Samuel's fix, in his words: "just do the freaking
+   bar on the lower right hand side." The X used to live top-right,
+   which on the cover is exactly where the camera is, and no env var
+   was ever going to say so. Now the sheet's way out sits where his
+   thumb already is, inside the content area in every layout: its
+   right edge stops 16pt before whatever column the shape reserved,
+   and its foot stays clear of the home strip. On the full-bleed
+   cover that's x 166–366, y 572–636, the rectangle HARDWARE.md
+   called safe everywhere.
+
+   Three things earn a place, and nothing else does. Close, always,
+   spelled out. Play or pause, and −15 for the sentence that went by
+   while he was drifting — but only when there's no doubt what they'd
+   act on, so a sheet he's merely looking at doesn't borrow another
+   episode's transport. Sleep and Note stay in the player where he
+   sets them awake; a bar he'd have to read half-asleep would stop
+   being a bar and start being a second interface. */
+let sheetCloseFn=null;
+function renderThumbBar(){
+  const bar=$("thumbBar");
+  if($("modal").hidden){bar.hidden=true;return}
+  const transport=!!P.id&&((sheetMode==="episode"&&P.id===sheetId)||
+    sheetMode==="heart"||sheetMode==="oracle");
+  bar.innerHTML=(transport?
+     `<button class="tb-back" id="tbBack" aria-label="Back 15 seconds">−15</button>`+
+     `<button class="tb-play" id="tbPlay" aria-label="Play or pause">${audio.paused?I.play:I.pause}</button>`:"")
+    +`<button class="detail-close tb-close" id="dClose" aria-label="Close">${I.close}<span>Close</span></button>`;
+  bar.hidden=false;
+  $("dClose").onclick=()=>(sheetCloseFn||closeSheet)();
+  if(transport){$("tbBack").onclick=()=>seekTo(effectiveTime()-15);
+    $("tbPlay").onclick=togglePlay}
+}
 function closeSheet(){closeSheetQuiet();renderContinue()}
 $("scrim").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeSheet()});
@@ -796,6 +1200,19 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)
    anywhere, because there's nowhere else to go.
    ===================================================================== */
 let sheetId=null,sheetMode=null,sheetNoteTime=null;
+/* The horizon sits just under the words, whatever the title's length — so
+   the longest title in the catalog still stands in the sky, and the bars
+   always hang from the waterline itself. Measured, then painted once;
+   fonts arriving late get one repaint, not a watcher. */
+function placeHorizon(){
+  const host=document.querySelector(".sheet-shore[data-hz]"); if(!host)return;
+  const meta=host.querySelector(".detail-meta,.note-meta")||host.querySelector("h2"); if(!meta)return;
+  const hz=Math.round(meta.getBoundingClientRect().bottom-host.getBoundingClientRect().top+30);
+  host.style.setProperty("--hz",hz+"px");
+  paintShores(host);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{
+    if(document.contains(host)&&host.dataset.fonted!=="1"){host.dataset.fonted="1";placeHorizon()}});
+}
 function openEpisode(id,opts={}){
   const ep=BYID.get(id); if(!ep)return;
   sheetId=id; sheetMode="episode";
@@ -809,19 +1226,19 @@ function openEpisode(id,opts={}){
       ${ep.theme?`<span>·</span><button class="tlink" data-theme="${esc(ep.theme)}">${esc(themeName(ep.theme))}</button>`:""}
       <span>·</span><span>${fmt(v.duration_sec)}</span>
       ${ep.date&&!v.title.includes(ep.date.slice(0,4))?`<span>·</span><span>${esc(writtenDate(ep.date))}</span>`:""}`;
-  openSheet(`<div class="detail-art" style="${artFor(ep)}">${ORB}<button class="detail-close" id="dClose" aria-label="Close">${I.close}</button></div>
+  openSheet(`<div class="sheet-shore" data-hz><div class="detail-art" style="${artFor(ep)}">${sceneHTML(ep.id,"sheet")}${orbHTML(ep.id)}</div>
   <div class="detail-body">
    <div class="detail-toprow"><div class="detail-kicker" style="margin:0">${kicker}${PLAYED.has(id)?' · <span style="color:var(--gold-bright)">Played</span>':""}</div>
    <button class="shareicon" id="dShare" aria-label="Share episode">${I.share}</button></div>
-   <h2>${esc(v.title)}</h2>
+   <h2 class="${titleClass(v.title)}">${esc(v.title)}</h2>
    <div class="detail-meta">${meta}</div>
    <div id="epState"></div>
    <div id="dBody"><p class="pod-note">Loading details…</p></div>
-  </div>`,opts.keepScroll);
-  $("dClose").onclick=closeSheet;
+  </div></div>`,opts.keepScroll);
   $("sheetInner").querySelectorAll(".tlink[data-theme]").forEach(b=>b.onclick=()=>goTheme(b.dataset.theme));
   $("dShare").onclick=()=>shareEpisode(ep);
   renderEpState();
+  placeHorizon();
   loadEpisodeBody(ep);
 }
 const openDetail=openEpisode; /* the name the tests and old links know */
@@ -830,8 +1247,12 @@ function openPlayer(){if(P.id)openEpisode(P.id)}
 function renderEpState(){
   const ep=BYID.get(sheetId), box=$("epState");
   if(!ep||!box)return;
+  const cv=document.querySelector(".sheet-shore canvas[data-shore]");
+  if(cv&&cv.dataset.glitter!==(P.id===ep.id?"0":undefined)){
+    if(P.id===ep.id)cv.dataset.glitter="0"; else delete cv.dataset.glitter;
+    if(cv.clientWidth)paintShore(cv)}
   if(P.id===ep.id)renderListening(ep,box); else renderLooking(ep,box);
-  paintPlayer();
+  renderThumbBar(); paintPlayer();
 }
 function keepPills(ep,dlFirst){
   const save=`<button class="utilbtn${SAVED.has(ep.id)?" on":""}" id="dSave" data-sv="${ep.id}">${SAVED.has(ep.id)?"Saved ✓":"Save"}</button>`;
@@ -847,7 +1268,7 @@ function renderLooking(ep,box){
   const v=variant(ep).v,pr=progFor(ep.id),has=pr&&pr.s>2;
   box.innerHTML=`
    <button class="bigplay" id="dPlayNow">${I.play} ${has?"Resume · "+fmt(pr.s):"Play"}</button>
-   ${has?`<div class="ro-prog"><div style="width:${Math.min(100,pr.s/v.duration_sec*100)}%"></div></div>
+   ${has?`<div class="tide ro-prog"><i style="width:${Math.min(100,pr.s/v.duration_sec*100)}%"></i></div>
           <div class="ro-note">${fmt(pr.s)} of ${fmt(v.duration_sec)} · ${fmt(Math.max(0,v.duration_sec-pr.s))} left</div>`:""}
    <div class="p-utils" style="justify-content:flex-start;margin:0 0 6px">
     ${keepPills(ep)}
@@ -941,12 +1362,13 @@ async function loadEpisodeBody(ep){
       +((d.sources||[]).length?`<div class="sources">${d.sources.map(s=>
           `<div>After ${esc(s.entity)}${s.session_label?" · "+esc(s.session_label):""}${s.date?" · "+esc(s.date):""}</div>`).join("")}</div>`:"")
       +(rel.length?`<div class="related"><h4>Related episodes</h4>${rel.map(r=>
-          `<button class="rel" data-rel="${r.id}"><span class="rel-art" style="${artFor(r)}">${ORB}</span>
+          `<button class="rel" data-rel="${r.id}"><span class="rel-art"><canvas data-shore="${r.id}" data-kind="thumb" aria-hidden="true"></canvas></span>
            <span class="rel-info"><b>${esc(titleOf(r))}</b>
            ${summaryOf(r)?`<span>${esc(summaryOf(r))}</span>`:""}
            <span class="note-date">${esc(collName(r.collection))} · ${fmt(variant(r).v.duration_sec)}</span></span></button>`).join("")}</div>`:"")
       +`<div class="disclaimer">Independent, AI-voiced, interpretive work · not affiliated with or endorsed by L/L Research</div>`;
       $("dBody").querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>openEpisode(b.dataset.rel));
+      paintShores($("dBody"));
     }
   }catch(e){const b=$("dBody");
     if(b&&sheetId===id)b.innerHTML=`<div class="errorbox">Details couldn't load${navigator.onLine===false?" while offline":""}. The episode itself can still play if its audio is reachable.</div>`}
@@ -1094,19 +1516,20 @@ function openNoteEditor(ep){
   sheetMode="note"; sheetId=ep.id;
   const pr=progFor(ep.id);
   const at=P.id===ep.id?Math.round(effectiveTime()):(pr&&pr.s>2?Math.round(pr.s):null);
-  openSheet(`<div class="detail-art" style="${artFor(ep)}">${ORB}
-    <button class="detail-close" id="nClose" aria-label="Close">${I.close}</button></div>
+  openSheet(`<div class="sheet-shore sheet-place" data-hz><div class="detail-art" style="${artFor(ep)}">${sceneHTML(ep.id,"sheet")}${orbHTML(ep.id)}
+</div>
   <div class="detail-body noteedit">
    <div class="detail-kicker" style="margin:0 0 10px">A note for your heart</div>
-   <h2>${esc(titleOf(ep))}</h2>
+   <h2 class="${titleClass(titleOf(ep))}">${esc(titleOf(ep))}</h2>
    <div class="note-meta">Episode ${String(ep.order).padStart(2,"0")}${at!=null?" · "+fmt(at):""}</div>
    <textarea id="noteText" rows="6" placeholder="What moved you?"></textarea>
    <div class="note-actions"><button class="btn" id="noteCancel">Cancel</button>
-   <button class="btn primary" id="noteSave">Keep it</button></div></div>`);
+   <button class="btn primary" id="noteSave">Keep it</button></div></div></div>`);
+  placeHorizon();
   /* Back to the exact sheet state he came from — if he was listening,
      he's listening again, scrub bar and all. One sheet makes that free. */
   const back=()=>openEpisode(ep.id);
-  $("nClose").onclick=back; $("noteCancel").onclick=back;
+  sheetCloseFn=back; renderThumbBar(); $("noteCancel").onclick=back;
   $("noteSave").onclick=()=>{const t=$("noteText").value.trim();
     if(!t){toast("Write something first");return}
     HEART.unshift({id:(crypto.randomUUID?crypto.randomUUID():"h"+Date.now()),episodeId:ep.id,
@@ -1116,12 +1539,13 @@ function openNoteEditor(ep){
 }
 function openHeart(){
   sheetMode="heart"; sheetId=null;
-  openSheet(`<div class="detail-body">
+  openSheet(`<div class="sheet-shore sheet-place" data-hz><div class="detail-art">${sceneHTML("heart","sheet")}${orbHTML("heart")}</div><div class="detail-body">
    <div class="detail-toprow"><div class="detail-kicker" style="margin:0">Your notes, kept</div>
-   <button class="detail-close" id="dClose" aria-label="Close">${I.close}</button></div>
+</div>
    <h2>My <em>Heart</em></h2>
    <div class="heart-tools"><input class="heart-search" id="heartQ" type="search" placeholder="Search your notes…" autocomplete="off">
-   <button class="btn" id="heartExport">Export</button></div><div id="heartList"></div></div>`);
+   <button class="btn" id="heartExport">Export</button></div><div id="heartList"></div></div></div>`);
+  placeHorizon();
   $("dClose").onclick=closeSheet;
   $("heartQ").addEventListener("input",e=>renderHeart(e.target.value));
   $("heartExport").onclick=exportHeart;
@@ -1219,11 +1643,12 @@ try{if("speechSynthesis" in window){speechSynthesis.getVoices();
   speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices()}catch(e){}}}}catch(e){}
 async function openOracle(pre){
   sheetMode="oracle"; sheetId=null;
-  openSheet(`<div class="detail-body">
+  openSheet(`<div class="sheet-shore sheet-place oracle-shore" data-hz><div class="detail-art">${sceneHTML("oracle","sheet")}${orbHTML("oracle")}</div><div class="detail-body">
    <div class="detail-toprow"><div class="detail-kicker" style="margin:0">One oracle · twenty-two archetypes</div>
-   <button class="detail-close" id="dClose" aria-label="Close">${I.close}</button></div>
+</div>
    <h2>The <em>Oracle</em></h2>
-   <div id="oracleBody"><p class="pod-note">Listening…</p></div></div>`);
+   <div id="oracleBody"><p class="pod-note">Listening…</p></div></div></div>`);
+  placeHorizon();
   $("dClose").onclick=closeSheet;
   if(!oracleStations){try{const r=await fetch(ORACLE_URL+"/stations");const d=await r.json();
       oracleStations=d.stations&&d.stations.length?d.stations:STATION_FALLBACK}catch(e){oracleStations=STATION_FALLBACK}
@@ -1277,6 +1702,7 @@ function syncChips(){
 function setView(v){
   view=v; wasFiltered=false; homeScroll=null; syncTabs();
   applyFilters({noRestore:true}); /* switching tabs never touches the player */
+  paintShores();
   if(v==="podcasts"&&!DETAILS.podcasts)
     loadDetails("podcasts").then(()=>{if(view==="podcasts"){renderContinue();applyFilters({noRestore:true})}}).catch(()=>{});
   try{history.replaceState(null,"",location.pathname+(v==="podcasts"?"?view=podcasts":""))}catch(e){}
@@ -1306,21 +1732,9 @@ $("cacheReset").onclick=async()=>{if(!confirm("Reset cached app data? Your notes
   try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==AUDIO_CACHE).map(k=>caches.delete(k)));
     const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}catch(e){}
   location.reload()};
-/* The starfield twinkles again, slowly, each star on its own phase. */
-(function stars(){
-  const c=$("stars"),x=c.getContext("2d"); let stars=[];
-  function seed(){c.width=innerWidth;c.height=innerHeight;
-    stars=Array.from({length:140},()=>({x:Math.random()*c.width,y:Math.random()*c.height,
-      r:Math.random()*1.3+.3,a:.18+Math.random()*.5,ph:Math.random()*6.28,sp:.0002+Math.random()*.0006}))}
-  function draw(t){x.clearRect(0,0,c.width,c.height);
-    for(const s of stars){const a=s.a*(.65+.35*Math.sin(s.ph+t*s.sp*6.28));
-      x.fillStyle=`rgba(240,234,217,${a.toFixed(3)})`;x.beginPath();x.arc(s.x,s.y,s.r,0,6.29);x.fill()}}
-  seed(); addEventListener("resize",()=>{seed();if(REDUCED)draw(0)});
-  if(REDUCED){draw(0);return}
-  let last=0;
-  (function loop(t){if(t-last>80){last=t;draw(t)}requestAnimationFrame(loop)})(0);
-})();
-
+/* No global starfield any more: stars belong in each episode's sky, painted
+   once into its scene. The page below the horizons is water, and water that
+   twinkles at 60fps all night is just a battery bill. */
 async function boot(){
   try{ CAT=await fetchJSON("data/catalog.json") }
   catch(e){ $("gridCount").textContent=""; const b=$("loadError");b.hidden=false;
@@ -1334,7 +1748,7 @@ async function boot(){
   $("collSel").innerHTML='<option value="All">All</option>'+CAT.collections.filter(c=>c.tab==="archive")
     .map(c=>`<option value="${c.id}">${esc(c.titles.en)}</option>`).join("");
   $("collSel").onchange=e=>{activeColl=e.target.value;applyFilters()};
-  renderTopics(); renderContinue(); paintHeartBadge();
+  renderTopics(); renderContinue(); paintHeartBadge(); paintShores($("podHead"));
   const sp=new URLSearchParams(location.search);
   setView(sp.get("view")==="podcasts"?"podcasts":"archive");
   await refreshDownloads(); paintTopicsDl();
