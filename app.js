@@ -1,5 +1,5 @@
 "use strict";
-/* Voices from the Archive — rebuilt player core, 2026-12-18.
+/* Voices from the Archive — revised interface, 2026-12-18. Engine unchanged from the rebuild;
    One permanent plain <audio> element (in index.html). No Web Audio anywhere
    in playback, no element churn, hide/show touches nothing but a save.
    Narrations and podcasts are the same kind of episode and share every path:
@@ -129,6 +129,7 @@ function loadEpisode(id,opts={}){
 }
 function playAudio(){
   if(!P.id)return;
+  waterGesture(); /* if he left the water on, this tap is what lets iOS create it */
   P.error=null;
   const r=audio.play();
   if(r&&r.catch)r.catch(err=>{
@@ -254,54 +255,193 @@ function sortTime(ep){if(ep.date)return Date.parse(ep.date);
 const sorters={new:(a,b)=>sortTime(b)-sortTime(a)||b.order-a.order,old:(a,b)=>sortTime(a)-sortTime(b)||a.order-b.order,
  long:(a,b)=>variant(b).v.duration_sec-variant(a).v.duration_sec,short:(a,b)=>variant(a).v.duration_sec-variant(b).v.duration_sec};
 
-/* ---------- browse state ---------- */
+/* =====================================================================
+   Revised interface (DESIGN.md, 2026-12-18). The interface Samuel lived
+   in, carried across to the engine above: one episode sheet with two
+   states, fifteen topic doorways, rows that can keep things, search that
+   behaves like search, the water bed as a second plain element, and 48
+   gold bars that are honest atmosphere. Nothing below touches the main
+   element's guarantees.
+   ===================================================================== */
+
+/* ---------- browse state: search and filters live per tab ---------- */
 let view="archive",filtered=[],shown=0,activeTheme=null,activeEntity="All",activeColl="All",topicsOpen=false;
 let sortMode=localStorage.getItem("wfw_sort")||"new";
-let hidePlayed=localStorage.getItem("wfw_hideplayed")==="1",showDL=localStorage.getItem("wfw_showdl")==="1",showSaved=false;
+const TAB={
+  archive:{q:"",hide:localStorage.getItem("wfw_hideplayed")==="1",
+           dl:localStorage.getItem("wfw_showdl")==="1",saved:false},
+  podcasts:{q:"",hide:false,dl:false,saved:false}};
+const S=()=>TAB[view];
 const PAGE=40;
-const HUES={Hatonn:222,Latwii:265,Oxal:190};
+let deepOnly=new Set(), homeScroll=null, wasFiltered=false;
+const HUES={Hatonn:222,Latwii:265,Latui:265,Oxal:190};
 function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
-function artFor(ep){const base=HUES[((ep.entities||[])[0]||"").replace(/\s/g,"")]??222;
- const h1=(base+hash(ep.id)%36+360)%360,h2=(h1+44)%360;
- return `background:radial-gradient(120% 90% at 18% 8%,hsla(${h1},62%,42%,.85),transparent 55%),radial-gradient(110% 100% at 85% 90%,hsla(${h2},58%,30%,.9),transparent 55%),linear-gradient(160deg,hsl(${h1},45%,13%),hsl(${h2},48%,7%))`}
-const ORB='<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;opacity:.5"><g fill="none" stroke="rgba(240,234,217,.28)"><circle cx="100" cy="100" r="34"/><circle cx="100" cy="100" r="58" opacity=".6"/><circle cx="100" cy="100" r="84" opacity=".35"/><circle cx="100" cy="100" r="5" fill="rgba(232,200,118,.9)" stroke="none"/></g></svg>';
-const TOPIC_ESS={"Meditation & stillness":"The daily practice — where the deepest contact happens.","Oneness & reality":"No separation: time, light, and the single place.","Love":"What the word really means, and why it is difficult.","Service":"Why they came, and what they can and cannot do.","Contact & the craft":"Ships overhead, promised landings, and how contact works.","Learning to channel":"Conditioning, instruments, and how to receive.","The turning of the age":"Planetary transition — and what is coming.","The human condition":"Maturity, suffering, and why things are as they are.","Q'uo Q&A":"Open questions from seekers — answered in love and light.","Energy centers":"Chakras, rays, and blockages.","The journey & catalyst":"Catalyst, processing, and the path of the seeker.","Faith & incarnation":"Faith, reincarnation, and the journey between lives.","Guidance for seekers":"Practical guidance for navigating these times.","Ra — The Law of One":"The original contact — Don's questions, Ra's answers.","Out-of-body exploration":"Journeys out of the body — Focus levels and the rings beyond."};
+/* artFor verbatim from the old app, third complementary gradient and all */
+function artFor(e){
+  const ent=(e.entities&&e.entities[0])||"Hatonn";
+  const base=HUES[ent.replace(/\s/g,"")]??222;
+  const h1=(base+hash(e.id)%36+360)%360, h2=(h1+44)%360;
+  return "background:"+
+    "radial-gradient(120% 90% at 18% 8%, hsla("+h1+",62%,42%,.85), transparent 55%),"+
+    "radial-gradient(110% 100% at 85% 90%, hsla("+h2+",58%,30%,.9), transparent 55%),"+
+    "radial-gradient(70% 60% at 60% 30%, hsla("+((h1+180)%360)+",50%,60%,.28), transparent 60%),"+
+    "linear-gradient(160deg, hsl("+h1+",45%,13%), hsl("+h2+",48%,7%));";
+}
+const ORB='<svg class="orb" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;opacity:.5">'
+  +'<g fill="none" stroke="rgba(240,234,217,.28)" stroke-width="1">'
+  +'<circle cx="100" cy="100" r="34"/><circle cx="100" cy="100" r="58" opacity=".6"/><circle cx="100" cy="100" r="84" opacity=".35"/>'
+  +'<circle cx="100" cy="100" r="5" fill="rgba(232,200,118,.9)" stroke="none"/></g></svg>';
+I.clock='<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>';
+I.check='<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+I.heart='<svg class="ic" viewBox="0 0 24 24"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>';
+I.dl='<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 11.5L12 16l4.5-4.5"/><path d="M5 19.5h14"/></svg>';
+I.share='<svg class="ic" viewBox="0 0 24 24"><path d="M12 16V5"/><path d="M8.5 8.5L12 5l3.5 3.5"/><path d="M6 12v7a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-7"/></svg>';
+I.music='<svg class="ic" viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>';
 
-function applyFilters(){
-  const q=fold($("q").value.trim()),tokens=q?q.split(/\s+/):[];
-  let list=CAT.episodes.filter(ep=>view==="podcasts"?ep.collection==="podcasts":ep.collection!=="podcasts");
+/* Written dates everywhere. 2026-03-28 is for the catalog, not for him. */
+function writtenDate(iso){if(!iso)return "";
+  const d=new Date(iso+"T00:00:00");
+  return isNaN(d)?"":d.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}
+function fmtDate(t){try{return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}catch(e){return ''}}
+function summaryOf(ep){const v=variant(ep).v;
+  return v.summary||(ep.collection==="podcasts"&&DETAILS.podcasts&&DETAILS.podcasts[ep.id]
+    ?DETAILS.podcasts[ep.id].transcript_summary:"")||""}
+const isPod=ep=>ep.collection==="podcasts";
+function filteredActive(){const s=S();
+  return !!(s.q.trim()||s.hide||s.saved||s.dl||
+    (view==="archive"&&(activeTheme||activeEntity!=="All"||activeColl!=="All")))}
+
+/* The queue is the room he was standing in: the filtered list when he
+   filtered, otherwise the episode's own series or theme, in order. */
+function queueForPlay(ep){
+  if(filteredActive()&&filtered.some(e=>e.id===ep.id)&&isPod(ep)===(view==="podcasts")){
+    const q=S().q.trim();
+    return {queue:filtered.map(e=>e.id),
+      queueLabel:q?`Search: ${q}`:(view==="archive"&&activeTheme?themeName(activeTheme)
+        :S().saved?"Saved":view==="podcasts"?"Law of One Podcast":"Sessions")};
+  }
+  return {queue:defaultQueue(ep),queueLabel:defaultQueueLabel(ep)};
+}
+
+function applyFilters(opts={}){
+  const s=S(), q=fold(s.q.trim()), tokens=q?q.split(/\s+/):[];
+  let list=CAT.episodes.filter(ep=>view==="podcasts"?isPod(ep):!isPod(ep));
   if(view==="archive"){
     if(activeTheme)list=list.filter(e=>e.theme===activeTheme);
     if(activeEntity!=="All")list=list.filter(e=>(e.entities||[]).includes(activeEntity));
     if(activeColl!=="All")list=list.filter(e=>e.collection===activeColl);
   }
-  if(hidePlayed)list=list.filter(e=>!PLAYED.has(e.id));
-  if(showDL)list=list.filter(e=>dlDone.has(e.id));
-  if(showSaved)list=list.filter(e=>SAVED.has(e.id));
+  if(s.hide)list=list.filter(e=>!PLAYED.has(e.id));
+  if(s.dl)list=list.filter(e=>dlDone.has(e.id));
+  if(s.saved)list=list.filter(e=>SAVED.has(e.id));
+  deepOnly=new Set();
+  const rank=new Map();
   if(tokens.length)list=list.filter(ep=>{
-    const hay=SEARCH?(SEARCH.get(ep.id)||""):fold([titleOf(ep),(ep.entities||[]).join(" "),themeName(ep.theme),variant(ep).v.summary||"",ep.date||""].join(" "));
-    return tokens.every(t=>hay.includes(t))});
-  filtered=list.sort(sorters[sortMode]||sorters.new);
+    const shallow=fold([titleOf(ep),(ep.entities||[]).join(" "),themeName(ep.theme),
+      summaryOf(ep),ep.date||"",writtenDate(ep.date)].join(" "));
+    const deep=SEARCH?(SEARCH.get(ep.id)||""):shallow;
+    const hay=shallow+" "+deep;
+    if(!tokens.every(t=>hay.includes(t)))return false;
+    const lead=tokens.every(t=>shallow.includes(t));
+    rank.set(ep.id,lead?0:1); if(!lead)deepOnly.add(ep.id);
+    return true});
+  /* Title, voice and summary matches lead; deep-text mentions follow. */
+  filtered=list.sort((a,b)=>((rank.get(a.id)||0)-(rank.get(b.id)||0))||(sorters[sortMode]||sorters.new)(a,b));
+
+  /* Search behaves like search: the moment anything is active, Continue,
+     Latest and the topics step aside and results start under the finder. */
+  const active=filteredActive();
+  if(active&&!wasFiltered&&view==="archive")homeScroll=window.scrollY;
+  const restore=!active&&wasFiltered&&homeScroll!=null&&!opts.noRestore;
+  wasFiltered=active;
+  if(view==="archive"){
+    $("contWrap").hidden=active||!$("contRow").children.length;
+    $("latestWrap").hidden=active||!$("featured").children.length;
+    $("topicsWrap").hidden=active;
+    $("podHead").hidden=true;
+  }else{
+    $("contWrap").hidden=true; $("latestWrap").hidden=true; $("topicsWrap").hidden=true;
+    $("podHead").hidden=active;
+  }
+
   shown=0;$("grid").innerHTML="";
-  $("gridCount").textContent=filtered.length+(view==="podcasts"?" episodes":" sessions");
-  $("listTitle").textContent=view==="podcasts"?"Law of One Podcast":(activeTheme?themeName(activeTheme):"All sessions");
+  const noun=view==="podcasts"?"episodes":"sessions";
+  if(s.q.trim()){
+    $("listTitle").textContent=`${filtered.length} ${filtered.length===1?noun.slice(0,-1):noun} for “${s.q.trim()}”`;
+    $("gridCount").textContent="";
+  }else{
+    $("listTitle").textContent=view==="podcasts"?"Law of One Podcast"
+      :(activeTheme&&view==="archive"?themeName(activeTheme):active?"Sessions":"All sessions");
+    $("gridCount").textContent=filtered.length+" "+noun;
+  }
   $("empty").hidden=filtered.length>0;
-  $("activeFilter").innerHTML=activeTheme&&view==="archive"?`<button class="fchip on" id="clearTheme">${esc(themeName(activeTheme))} ✕</button>`:"";
-  const c=$("clearTheme"); if(c)c.onclick=()=>{activeTheme=null;renderTopics();applyFilters()};
+  if(s.saved&&!filtered.length){
+    $("empty").querySelector("h3").textContent="No saved episodes yet.";
+    $("empty").querySelector("p").textContent="Tap the heart on any episode to save it here.";
+  }else{
+    $("empty").querySelector("h3").textContent="Nothing in this corner of the archive.";
+    $("empty").querySelector("p").textContent="Try a different search or theme.";
+  }
+  /* Every active filter stays visible and removable above the list, even
+     when its chip has scrolled out of the chip row. */
+  const chips=[];
+  if(view==="archive"&&activeTheme)chips.push(["theme",themeName(activeTheme)]);
+  if(view==="archive"&&activeEntity!=="All")chips.push(["entity",activeEntity]);
+  if(view==="archive"&&activeColl!=="All")chips.push(["coll",collName(activeColl)]);
+  if(s.saved)chips.push(["saved","Saved"]);
+  if(s.hide)chips.push(["hide","Hide played"]);
+  if(s.dl)chips.push(["dl","Downloaded"]);
+  $("activeFilter").innerHTML=chips.map(([k,l])=>
+    `<button class="fchip on" data-clear="${k}">${esc(l)} ✕</button>`).join("");
+  $("activeFilter").querySelectorAll("[data-clear]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.clear;
+    if(k==="theme"){activeTheme=null;renderTopics()}
+    else if(k==="entity"){activeEntity="All";$("entSel").value="All"}
+    else if(k==="coll"){activeColl="All";$("collSel").value="All"}
+    else if(k==="saved")S().saved=false;
+    else if(k==="hide"){S().hide=false;if(view==="archive")localStorage.setItem("wfw_hideplayed","0")}
+    else if(k==="dl"){S().dl=false;localStorage.setItem("wfw_showdl","0")}
+    syncChips();applyFilters()});
   appendRows();
+  if(restore){const y=homeScroll;homeScroll=null;requestAnimationFrame(()=>window.scrollTo(0,y))}
 }
+function goTheme(t){
+  view="archive"; syncTabs();
+  activeTheme=t; closeSheetQuiet(); renderTopics(); applyFilters({noRestore:true});
+  $("allHead").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ---------- the list row: choosing by the writing, keeping in place ---------- */
 function rowHTML(ep){
   const v=variant(ep).v,pr=progFor(ep.id),f=pr&&v.duration_sec?Math.min(1,pr.s/v.duration_sec):0;
-  const pod=ep.collection==="podcasts";
-  const sum=v.summary||(pod&&DETAILS.podcasts&&DETAILS.podcasts[ep.id]?DETAILS.podcasts[ep.id].transcript_summary:"");
+  const pod=isPod(ep), sum=summaryOf(ep);
+  const kicker=pod?`<span>L/L Research podcast</span>`
+    :(ep.theme?`<button class="tlink" data-theme="${esc(ep.theme)}">${esc(themeName(ep.theme))}</button>`
+              :`<span>${esc(collName(ep.collection))}</span>`)
+     +`<span> · EP ${String(ep.order).padStart(2,"0")}</span>`;
+  const date=ep.date&&!v.title.includes(ep.date.slice(0,4))?writtenDate(ep.date)
+             :(pod?writtenDate(ep.date):"");
+  const meta=[];
+  if(!pod&&(ep.entities||[]).length)meta.push(`<span>${esc(ep.entities.join(" · "))}</span>`);
+  if(date)meta.push(`<span>${esc(date)}</span>`);
+  meta.push(`<span class="dur">${I.clock} ${fmt(v.duration_sec)}</span>`);
+  if(pr&&pr.s>2)meta.push(`<span>${fmt(Math.max(0,v.duration_sec-pr.s))} left</span>`);
+  if(deepOnly.has(ep.id))meta.push(`<span class="mentions">mentions “${esc(S().q.trim())}”</span>`);
   return `<div class="row${P.id===ep.id?" now":""}" data-id="${ep.id}">
-   <button class="row-main" data-act="detail" aria-label="Details: ${esc(v.title)}">
-    <div class="row-kicker">${esc(pod?"Law of One Podcast":(themeName(ep.theme)||collName(ep.collection)))}${PLAYED.has(ep.id)?' · <span class="playedtag">Played</span>':""}${SAVED.has(ep.id)?" · Saved":""}</div>
-    <h3>${esc(v.title)}</h3>${sum?`<div class="row-sum">${esc(sum)}</div>`:""}
-    <div class="row-meta"><span>${fmt(v.duration_sec)}</span>${ep.date?`<span>${esc(ep.date)}</span>`:""}${pr&&pr.s>2?`<span>${fmt(Math.max(0,v.duration_sec-pr.s))} left</span>`:""}${dlDone.has(ep.id)?"<span>Downloaded</span>":""}</div>
-    ${f>0?`<div class="row-prog"><div style="width:${(f*100).toFixed(1)}%"></div></div>`:""}
-   </button>
-   <button class="row-play" data-act="play" aria-label="${pr&&pr.s>2?"Resume":"Play"} ${esc(v.title)}">${P.id===ep.id&&!audio.paused?I.pause:I.play}</button></div>`;
+   <div class="row-body">
+    <div class="row-kicker">${kicker}${PLAYED.has(ep.id)?`<span class="played-inline"> · ${I.check} Played</span>`:""}</div>
+    <button class="row-main" data-act="detail" aria-label="Details: ${esc(v.title)}">
+     <h3>${esc(v.title)}</h3>${sum?`<div class="row-sum">${esc(sum)}</div>`:""}
+     ${f>0?`<div class="row-prog"><div style="width:${(f*100).toFixed(1)}%"></div></div>`:""}
+    </button>
+    <div class="row-meta">${meta.join("")}
+     ${pod?"":`<button class="dlbtn${dlDone.has(ep.id)?" done":""}" data-dl="${ep.id}" data-act="dl" aria-label="Download for offline listening">${dlIcon(ep.id)}</button>`}
+    </div>
+   </div>
+   <div class="row-btns">
+    <button class="row-play" data-act="play" aria-label="${pr&&pr.s>2?"Resume":"Play"} ${esc(v.title)}">${P.id===ep.id&&!audio.paused?I.pause:I.play}</button>
+    <button class="svbtn${SAVED.has(ep.id)?" on":""}" data-sv="${ep.id}" data-act="save" aria-label="Save episode for later" aria-pressed="${SAVED.has(ep.id)}">${I.heart}</button>
+   </div></div>`;
 }
 function appendRows(){
   if(shown>=filtered.length)return;
@@ -311,95 +451,421 @@ function appendRows(){
 }
 new IntersectionObserver(en=>{if(en[0].isIntersecting)appendRows()},{rootMargin:"900px"}).observe($("sentinel"));
 $("grid").addEventListener("click",e=>{
+  const t=e.target.closest(".tlink[data-theme]");
+  if(t){goTheme(t.dataset.theme);return}
   const b=e.target.closest("[data-act]"); if(!b)return;
-  const id=b.closest(".row").dataset.id;
+  const id=b.closest(".row").dataset.id, ep=BYID.get(id);
   if(b.dataset.act==="play"){
-    if(P.id===id)togglePlay();
-    else loadEpisode(id,{autoplay:true,queue:filtered.map(x=>x.id),
-      queueLabel:view==="podcasts"?"Law of One Podcast":(activeTheme?themeName(activeTheme):"Narrations")});
+    if(P.id===id)togglePlay(); else loadEpisode(id,{autoplay:true,...queueForPlay(ep)});
     paintRowsNow();
-  }else openDetail(id);
+  }else if(b.dataset.act==="save")toggleSaved(id);
+  else if(b.dataset.act==="dl")toggleDownload(ep);
+  else openEpisode(id);
 });
 function paintRowsNow(){document.querySelectorAll(".row").forEach(r=>{
   r.classList.toggle("now",r.dataset.id===P.id);
   const b=r.querySelector(".row-play"); if(b)b.innerHTML=(r.dataset.id===P.id&&!audio.paused)?I.pause:I.play;})}
-
-function renderTopics(){
-  const byT=new Map();
-  CAT.episodes.forEach(e=>{if(e.theme){if(!byT.has(e.theme))byT.set(e.theme,[]);byT.get(e.theme).push(e)}});
-  const all=[...byT.entries()].sort((a,b)=>b[1].length-a[1].length);
-  const list=topicsOpen?all:all.slice(0,6);
-  $("topicsToggle").textContent=topicsOpen?"Show fewer":`All ${all.length} topics · ${all.reduce((a,[,e])=>a+e.length,0)} sessions`;
-  $("topics").innerHTML=list.map(([id,eps])=>{const name=themeName(id);
-    return `<button class="topic-card${activeTheme===id?" on":""}" data-theme="${esc(id)}">
-    <div class="topic-name">${esc(name)}</div>${TOPIC_ESS[name]?`<div class="topic-ess">${esc(TOPIC_ESS[name])}</div>`:""}
-    <div class="topic-count">${eps.length} session${eps.length>1?"s":""} · ${Math.round(eps.reduce((a,e)=>a+variant(e).v.duration_sec,0)/3600)} h</div></button>`}).join("");
+function toggleSaved(id){
+  const on=!SAVED.has(id);
+  on?SAVED.add(id):SAVED.delete(id);
+  store.set("wfw_saved",[...SAVED]);
+  document.querySelectorAll(`[data-sv="${id}"]`).forEach(el=>{
+    el.classList.toggle("on",on); el.setAttribute("aria-pressed",on?"true":"false");
+    if(el.id==="dSave")el.textContent=on?"Saved ✓":"Save";});
+  toast(on?"Saved for later":"Removed from saved");
+  if(S().saved&&!on&&$("modal").hidden)applyFilters();
 }
-$("topics").addEventListener("click",e=>{const c=e.target.closest("[data-theme]");if(!c)return;
-  activeTheme=activeTheme===c.dataset.theme?null:c.dataset.theme;renderTopics();applyFilters();
-  $("allHead").scrollIntoView({behavior:"smooth"})});
+
+/* ---------- topics: fifteen doorways first, an index for the rest ----------
+   Order and essence lines verbatim from the old app (TOPIC_ORDER/TOPIC_ESS),
+   unabridged. Q'uo Q&A points at the merged theme, so the doorway is the
+   same and the room behind it holds 57 sessions instead of 22. */
+const CURATED=[
+ ["meditation-stillness","The daily practice — where the deepest contact happens."],
+ ["oneness-reality","No separation: time, light, and the single place."],
+ ["love","What the word really means, and why it is difficult."],
+ ["service","Why they came, and what they can and cannot do."],
+ ["contact-the-craft","Ships overhead, promised landings, and how contact works."],
+ ["learning-to-channel","Conditioning, instruments, and how to receive."],
+ ["the-turning-of-the-age","Planetary transition — and what is coming."],
+ ["the-human-condition","Maturity, suffering, and why things are as they are."],
+ ["q-uo-q-a","Open questions from seekers — answered in love and light."],
+ ["energy-centers","Chakras, rays, and blockages — how energy moves through you."],
+ ["the-journey-catalyst","Catalyst, processing, and the path of the spiritual seeker."],
+ ["faith-incarnation","Faith, reincarnation, and the journey between lives."],
+ ["guidance-for-seekers","Practical guidance for navigating these times."],
+ ["ra-the-law-of-one","The original contact — Don’s questions, Ra’s answers."],
+ ["out-of-body-exploration","Robert Monroe’s journeys out of the body — Focus levels, Locale Two, and the rings beyond death."]];
+function themesById(){const m=new Map();
+  CAT.episodes.forEach(e=>{if(e.theme){if(!m.has(e.theme))m.set(e.theme,[]);m.get(e.theme).push(e)}});
+  return m}
+function topicCountText(eps){
+  const mins=Math.round(eps.reduce((a,e)=>a+variant(e).v.duration_sec,0)/60);
+  const len=mins>600?((mins/60).toFixed(1).replace(/\.0$/,"")+" h"):(mins+" min");
+  return `${eps.length} session${eps.length>1?"s":""} · ${len}`}
+function renderTopics(){
+  const byT=themesById();
+  $("topics").innerHTML=CURATED.filter(([id])=>byT.has(id)).map(([id,ess])=>{
+    const eps=byT.get(id),name=themeName(id);
+    return `<div class="topic-card${activeTheme===id?" on":""}" data-theme="${esc(id)}">
+     <button class="topic-dl" data-tdl="${esc(id)}" aria-label="Download all sessions in ${esc(name)} for offline listening">${topicDlIcon(id)}</button>
+     <button class="topic-main"><div class="topic-name">${esc(name)}</div>
+     <div class="topic-ess">${esc(ess)}</div>
+     <div class="topic-count">${topicCountText(eps)}</div></button></div>`}).join("");
+  const rest=[...byT.entries()].filter(([id])=>!CURATED.some(([c])=>c===id))
+    .sort((a,b)=>themeName(a[0]).localeCompare(themeName(b[0])));
+  $("topicIndex").innerHTML=!topicsOpen?"":rest.map(([id,eps])=>`
+    <div class="tix${activeTheme===id?" on":""}" data-theme="${esc(id)}">
+     <button class="tix-main"><span class="tix-name">${esc(themeName(id))}</span>
+     <span class="tix-count">${eps.length} session${eps.length>1?"s":""}</span></button>
+     <button class="topic-dl" data-tdl="${esc(id)}" aria-label="Download all sessions in ${esc(themeName(id))} for offline listening">${topicDlIcon(id)}</button></div>`).join("");
+  $("topicsToggle").textContent=topicsOpen?"Show fewer":`All topics · ${byT.size}`;
+  $("topicIndex").hidden=!topicsOpen;
+  paintTopicsDl();
+}
+function topicTap(e){
+  const dl=e.target.closest("[data-tdl]");
+  if(dl){downloadTopic(dl.dataset.tdl);return}
+  const c=e.target.closest("[data-theme]"); if(!c)return;
+  if(activeTheme===c.dataset.theme){activeTheme=null;renderTopics();applyFilters()}
+  else goTheme(c.dataset.theme);
+}
+$("topics").addEventListener("click",topicTap);
+$("topicIndex").addEventListener("click",topicTap);
 $("topicsToggle").onclick=()=>{topicsOpen=!topicsOpen;renderTopics()};
 
-function renderContinue(){
-  const items=Object.entries(PROG).filter(([k])=>k.includes(":"))
+/* ---------- Continue and Latest ---------- */
+function progressItems(){
+  return Object.entries(PROG).filter(([k])=>k.includes(":"))
     .map(([k,v])=>({id:k.split(":")[0],v,ep:BYID.get(k.split(":")[0])}))
     .filter(x=>x.ep&&x.v.s>3&&variant(x.ep).v.duration_sec-x.v.s>10)
-    .sort((a,b)=>(b.v.t||0)-(a.v.t||0)).slice(0,12);
-  $("contWrap").hidden=!items.length;
-  $("contRow").innerHTML=items.map(({ep,v})=>{const d=variant(ep).v.duration_sec;
-    return `<button class="cont-card" data-cont="${ep.id}"><div class="cont-art" style="${artFor(ep)}">${ORB}</div>
-    <div class="cont-body"><b>${esc(titleOf(ep))}</b><div class="cont-bar"><div style="width:${Math.min(99,v.s/d*100)}%"></div></div>
-    <span>Resume at ${fmt(v.s)} · ${fmt(d-v.s)} left${ep.collection==="podcasts"?" · Podcast":""}</span></div></button>`}).join("");
+    .sort((a,b)=>(b.v.t||0)-(a.v.t||0))}
+function contCard({ep,v}){const d=variant(ep).v.duration_sec,sum=summaryOf(ep);
+  return `<button class="cont-card" data-cont="${ep.id}"><div class="cont-art" style="${artFor(ep)}">${ORB}</div>
+   <div class="cont-body"><b>${esc(titleOf(ep))}</b>
+   ${sum?`<div class="cont-sum">${esc(sum)}</div>`:""}
+   <div class="cont-bar"><div style="width:${Math.min(99,v.s/d*100)}%"></div></div>
+   <span>Resume at ${fmt(v.s)} · ${fmt(d-v.s)} left${isPod(ep)?" · Podcast":""}</span></div></button>`}
+function renderContinue(){
+  const items=progressItems().slice(0,12);
+  $("contRow").innerHTML=items.map(contCard).join("");
+  $("contWrap").hidden=!items.length||filteredActive()||view!=="archive";
+  /* The podcast room keeps only its own resume card. */
+  const pod=progressItems().find(x=>isPod(x.ep));
+  $("podResume").innerHTML=pod?contCard(pod):"";
+  renderLatest();
 }
-$("contRow").addEventListener("click",e=>{const c=e.target.closest("[data-cont]");if(!c)return;
-  if(P.id===c.dataset.cont){openPlayer()}else loadEpisode(c.dataset.cont,{autoplay:true})});
+function latestEpisode(){
+  /* Real dates only. Ra sessions carry no date in the catalog, so the old
+     Date.parse("Session 49") = 2049 bug can't come back through here; a
+     test pins the featured date to the catalog maximum. */
+  return CAT.episodes.filter(e=>!isPod(e)&&e.date)
+    .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||b.order-a.order)[0]}
+function renderLatest(){
+  const ep=latestEpisode(); if(!ep){$("featured").innerHTML="";return}
+  const v=variant(ep).v,pr=progFor(ep.id);
+  $("featured").innerHTML=`<div class="featured" data-id="${ep.id}">
+   <div class="feat-body">
+    <button class="feat-main" data-act="detail">
+     <div class="feat-kicker">Latest session</div><h3>${esc(v.title)}</h3>
+     ${v.summary?`<div class="feat-sum">${esc(v.summary)}</div>`:""}</button>
+    <div class="feat-meta"><span>${esc(collName(ep.collection))}</span>
+     ${ep.theme?`<span>·</span><button class="tlink" data-theme="${esc(ep.theme)}">${esc(themeName(ep.theme))}</button>`:""}
+     <span>·</span><span>${pr&&pr.s>2?"Resume at "+fmt(pr.s):fmt(v.duration_sec)}</span>
+     <span>·</span><span>${esc(writtenDate(ep.date))}</span>
+     ${PLAYED.has(ep.id)?'<span style="color:var(--gold-bright)">· Played</span>':""}</div>
+   </div>
+   <button class="playring" data-act="play" aria-label="${pr&&pr.s>2?"Resume":"Play"} the latest session">${P.id===ep.id&&!audio.paused?I.pause:I.play}</button>
+  </div>`;
+  $("latestWrap").hidden=filteredActive()||view!=="archive";
+}
+$("featured").addEventListener("click",e=>{
+  const t=e.target.closest(".tlink[data-theme]"); if(t){goTheme(t.dataset.theme);return}
+  const card=e.target.closest(".featured"); if(!card)return;
+  const id=card.dataset.id;
+  if(e.target.closest('[data-act="play"]')){
+    if(P.id===id)togglePlay(); else loadEpisode(id,{autoplay:true,...queueForPlay(BYID.get(id))});
+    renderLatest();
+  }else openEpisode(id);
+});
+function contTap(e){const c=e.target.closest("[data-cont]");if(!c)return;
+  if(P.id===c.dataset.cont)openEpisode(c.dataset.cont);
+  else loadEpisode(c.dataset.cont,{autoplay:true,queue:defaultQueue(BYID.get(c.dataset.cont)),
+    queueLabel:defaultQueueLabel(BYID.get(c.dataset.cont))})}
+$("contRow").addEventListener("click",contTap);
+$("podResume").addEventListener("click",contTap);
 
-/* ---------- player + mini painting ---------- */
+/* ---------- the water bed, safely ----------
+   A second plain looping element that exists only for the water, created
+   inside a tap and never at boot. It never touches the main element: no
+   shared context, no routing, no gain nodes. The loop seam is fixed in
+   the asset (audio/water-bed-loop.mp3 carries the old xfadeLoop() four-
+   second equal-power crossfade, baked in), so a plain loop doesn't click.
+   Volume 0.12 matches the old bedGain; fades ramp volume on a timer.
+   If iOS kills one element in the background, the design assumes it kills
+   the water — the narration is the point, and the main element wins. */
+const MUS={on:localStorage.getItem("wfw_music")==="1",el:null,fade:null};
+function ensureWater(){
+  if(MUS.el)return MUS.el;
+  const el=document.createElement("audio");
+  el.src="./audio/water-bed-loop.mp3"; el.loop=true; el.preload="auto"; el.volume=0;
+  el.addEventListener("error",()=>{
+    MUS.on=false; localStorage.setItem("wfw_music","0");
+    document.querySelectorAll(".musicbtn").forEach(b=>b.classList.remove("on"));
+    toast("The water couldn't load. The session itself is fine.");});
+  MUS.el=el; return el;
+}
+function fadeWater(to,secs){
+  if(!MUS.el)return;
+  const el=MUS.el, from=el.volume, t0=Date.now();
+  clearInterval(MUS.fade);
+  if(to>0&&el.paused){const r=el.play(); if(r&&r.catch)r.catch(()=>{})}
+  MUS.fade=setInterval(()=>{
+    const k=Math.min(1,(Date.now()-t0)/(secs*1000));
+    el.volume=Math.max(0,Math.min(.12,from+(to-from)*(1-Math.pow(1-k,2))));
+    if(k>=1){clearInterval(MUS.fade);
+      if(to===0)el.pause(); /* a silent element shouldn't hold the audio session all night */ }
+  },60);
+}
+function waterGesture(){
+  /* Called from playAudio, which mostly runs inside a tap. A remembered
+     preference makes no sound until he touches something; auto-advance
+     outside a gesture only fades an element that already exists. */
+  if(MUS.on&&!MUS.el&&navigator.userActivation&&navigator.userActivation.isActive)ensureWater();
+}
+function waterFollow(){
+  if(MUS.on&&!audio.paused&&P.id){if(MUS.el)fadeWater(.12,4)}
+  else fadeWater(0,2);
+}
+audio.addEventListener("play",waterFollow);
+audio.addEventListener("pause",()=>fadeWater(0,2));
+function musicToggle(){
+  MUS.on=!MUS.on;
+  localStorage.setItem("wfw_music",MUS.on?"1":"0");
+  document.querySelectorAll(".musicbtn").forEach(b=>b.classList.toggle("on",MUS.on));
+  if(MUS.on){ensureWater(); if(!audio.paused)fadeWater(.12,4); else toast("The water will come in when the session plays")}
+  else fadeWater(0,2);
+}
+
+/* ---------- the bars, without an analyser ----------
+   48 gold bars, the old gradient verbatim, seeded by the episode id so
+   each session keeps its own resting shape. While playing they breathe:
+   targets move a few times a second, the level swells and settles over
+   about six seconds, and nothing jumps on a beat, because there is no
+   beat to jump on. The canvas reads playback state only; it never touches
+   the audio element or its stream. */
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function restingShape(id){
+  let seed=hash(id)||1;
+  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  const raw=Array.from({length:48},()=>.25+rnd()*.75);
+  return raw.map((v,i)=>{
+    const a=raw[Math.max(0,i-1)],b=raw[Math.min(47,i+1)];
+    const edge=.55+.45*Math.sin(Math.PI*(i+.5)/48); /* quieter at the edges */
+    return Math.min(1,((a+2*v+b)/4)*edge+.12)});
+}
+function startBars(canvas,ep){
+  const rest=restingShape(ep.id);
+  let cur=rest.slice(), target=rest.slice(), lastTarget=0, seed=hash(ep.id+"~")||7;
+  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  const ctx=canvas.getContext("2d");
+  function draw(level,alpha){
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    const w=canvas.clientWidth*dpr,h=44*dpr;
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+    ctx.clearRect(0,0,w,h); ctx.globalAlpha=alpha;
+    const n=48,bw=w/n,top=h*.92;
+    const g=ctx.createLinearGradient(0,h,0,0);
+    g.addColorStop(0,'rgba(138,111,62,.85)');g.addColorStop(1,'rgba(232,200,118,.95)');
+    ctx.fillStyle=g;
+    for(let i=0;i<n;i++){
+      const bh=Math.max(2*dpr,cur[i]*level*top),x=i*bw;
+      const r=Math.max(0,Math.min(3*dpr,(bw-3*dpr)/2)),wd=Math.max(1,bw-3*dpr);
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(x+1.5*dpr,h-bh,wd,bh,r);else ctx.rect(x+1.5*dpr,h-bh,wd,bh);
+      ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  if(REDUCED){requestAnimationFrame(()=>draw(1,.8));return}
+  const loop=t=>{
+    if(!document.contains(canvas))return; /* sheet moved on; stop quietly */
+    const playing=P.id===ep.id&&!audio.paused;
+    if(playing&&t-lastTarget>320){
+      lastTarget=t;
+      target=rest.map(v=>Math.max(.1,Math.min(1,v*(.62+rnd()*.62))));
+    }
+    if(!playing)target=rest;
+    cur=cur.map((v,i)=>v+(target[i]-v)*.07);
+    const swell=playing?.82+.18*Math.sin(t/6000*2*Math.PI):1;
+    draw(swell,P.buffering&&P.id===ep.id?.35:playing?1:.42);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+/* ---------- sleep: the pill says when it ends ---------- */
+let sleepEndsAt=0,sleepLabelTO=null,sleepMinsUntil=0;
+const sleepClock=()=>new Date(sleepEndsAt).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+function paintSleep(){
+  const b=$("pSleep"); if(!b)return;
+  b.classList.toggle("on",!!SLEEPS[sleepIx]);
+  if(Date.now()<sleepMinsUntil&&SLEEPS[sleepIx])return;
+  b.textContent=SLEEPS[sleepIx]?("Until "+sleepClock()):"Sleep";
+}
+function cycleSleep(){
+  sleepIx=(sleepIx+1)%SLEEPS.length; clearTimeout(sleepTO); clearTimeout(sleepLabelTO);
+  const m=SLEEPS[sleepIx],b=$("pSleep");
+  if(m){
+    sleepEndsAt=Date.now()+m*60000;
+    sleepMinsUntil=Date.now()+1600;
+    if(b){b.textContent="Sleep · "+m+" min";b.classList.add("on")}
+    sleepLabelTO=setTimeout(paintSleep,1600); /* then it says when, not how long */
+    sleepTO=setTimeout(()=>{audio.pause();saveFromElement("pause");
+      sleepIx=0;sleepEndsAt=0;toast("Sleep timer ended");paintPlayer()},m*60000);
+  }else{sleepEndsAt=0;sleepMinsUntil=0;paintSleep()}
+  paintTimes();
+}
+function cycleSpeed(){
+  const i=SPEEDS.indexOf(speed); speed=SPEEDS[(i+1)%SPEEDS.length];
+  audio.playbackRate=speed; localStorage.setItem("wfw_speed",String(speed)); paintSpeed(); updatePositionState();
+}
+
+/* ---------- painting the mini player and the sheet's player block ---------- */
 function paintSpeed(){document.querySelectorAll(".speedbtn").forEach(b=>b.textContent=(audio.playbackRate||speed)+"×")}
+let scrubbing=false,miniScrub=null;
 function paintTimes(){
   const d=duration(),t=effectiveTime(),f=d?Math.min(1,t/d):0;
-  const mf=$("miniFill"); if(mf)mf.style.width=(f*100)+"%";
+  if(miniScrub==null){
+    const mf=$("miniFill"); if(mf)mf.style.width=(f*100)+"%";
+    const th=$("miniThumb"); if(th)th.style.left=(f*100)+"%";
+  }
   const cur=$("pCur"); if(cur&&!scrubbing)cur.textContent=fmt(t);
   const sc=$("pScrub"); if(sc&&!scrubbing){sc.value=Math.round(f*1000);sc.style.setProperty("--f",(f*100)+"%")}
   const sub=$("miniSub");
-  if(sub&&P.id)sub.textContent=P.error?"Couldn't load — tap for retry":P.buffering?"Loading…":
-    `${audio.paused?"Paused":"Playing"} · ${fmt(t)} of ${fmt(d)} · ${P.queueLabel||""}`;
+  if(sub&&P.id&&miniScrub==null)
+    sub.textContent=P.error?"Couldn't load — tap for retry":P.buffering?"Loading…":
+      sleepEndsAt?`${fmt(t)} · sleep ${sleepClock()}`
+        :`${audio.paused?"Paused":"Playing"} · ${fmt(t)} of ${fmt(d)}`+
+         (P.queueLabel?` · ${P.queueLabel}`:"");
+      /* the sleep time must fit, so it takes the queue's place entirely */
   if(Math.floor(t)%5===0)updatePositionState();
 }
-let scrubbing=false;
 function paintPlayer(){
   const ep=currentEp();
   $("minibar").hidden=!ep;
-  if(ep){$("miniTitle").textContent=titleOf(ep);$("miniArt").style.cssText=artFor(ep);$("miniArt").innerHTML=ORB;
+  if(ep){$("miniTitle").textContent=titleOf(ep);
+    if($("miniArt").dataset.id!==ep.id){$("miniArt").dataset.id=ep.id;
+      $("miniArt").style.cssText=artFor(ep);$("miniArt").innerHTML=ORB}
     $("mPlay").innerHTML=audio.paused?I.play:I.pause;$("mNext").innerHTML=I.next;}
+  /* Auto-advance or a lock-screen skip while he's looking at the listening
+     sheet: the sheet follows the episode instead of describing the old one. */
+  if(ep&&sheetMode==="episode"&&sheetId&&sheetId!==P.id&&$("playerBox")&&!$("modal").hidden){
+    openEpisode(P.id,{keepScroll:true});return;
+  }
   const box=$("playerBox");
   if(box&&ep){
-    box.classList.toggle("playing",!audio.paused&&!P.buffering);
     box.classList.toggle("buffering",!!P.buffering);
     const pb=$("pPlay"); if(pb)pb.innerHTML=audio.paused?I.play:I.pause;
     const st=$("pStatus"); if(st)st.textContent=P.buffering?"Loading audio…":"";
     const er=$("pError");
-    if(er){er.hidden=!P.error; if(P.error)er.innerHTML=`${esc(P.error)}<br><button id="pRetry">Retry</button>`;
-      const r=$("pRetry"); if(r)r.onclick=()=>{const id=P.id,q=P.queue,l=P.queueLabel,pos=effectiveTime();
-        P.id=null;loadEpisode(id,{autoplay:true,queue:q,queueLabel:l,position:pos});openPlayer()};}
-    paintSpeed();
+    if(er&&er.hidden===!P.error){/* unchanged */}
+    else if(er){er.hidden=!P.error;
+      if(P.error){er.innerHTML=`${esc(P.error)}<br><button id="pRetry">Retry</button>`;
+        $("pRetry").onclick=()=>{const id=P.id,q=P.queue,l=P.queueLabel,pos=effectiveTime();
+          P.id=null;loadEpisode(id,{autoplay:true,queue:q,queueLabel:l,position:pos});renderEpState()};}}
+    paintSpeed(); paintSleep();
   }
   paintTimes(); paintRowsNow();
 }
-function openSheet(html){$("sheetInner").innerHTML=html;$("modal").hidden=false;document.body.style.overflow="hidden";
-  $("modal").querySelector(".sheet").scrollTop=0}
-function closeSheet(){$("modal").hidden=true;document.body.style.overflow="";renderContinue()}
+function openSheet(html,keepScroll){
+  const sc=$("modal").querySelector(".sheet"), y=keepScroll?sc.scrollTop:0;
+  $("sheetInner").innerHTML=html;$("modal").hidden=false;document.body.style.overflow="hidden";
+  sc.scrollTop=y;
+}
+function closeSheetQuiet(){$("modal").hidden=true;document.body.style.overflow="";sheetId=null;sheetMode=null}
+function closeSheet(){closeSheetQuiet();renderContinue()}
 $("scrim").onclick=closeSheet;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeSheet()});
 
-function openPlayer(){
-  const ep=currentEp(); if(!ep)return;
-  const i=P.queue.indexOf(P.id);
-  openSheet(`<div class="detail-body">
-   <div class="detail-kicker">Now playing${ep.collection==="podcasts"?" · Podcast":""}</div>
-   <button class="detail-close" id="dClose" aria-label="Close player">${I.close}</button>
-   <h2>${esc(titleOf(ep))}</h2>
-   <div class="player" id="playerBox">
-    <div class="glowwrap"><span class="glowring" style="width:120px;height:120px"></span><span class="glowring" style="width:148px;height:148px;opacity:.6"></span><div class="glow" id="glow"></div></div>
+/* =====================================================================
+   The episode sheet — one sheet, two states. Looking at an episode that
+   isn't playing never hijacks playback (no scrub bar in that state, on
+   purpose); tapping Resume transforms the same sheet in place, artwork
+   and title unmoved, scroll position intact. There is no "Open player"
+   anywhere, because there's nowhere else to go.
+   ===================================================================== */
+let sheetId=null,sheetMode=null,sheetNoteTime=null;
+function openEpisode(id,opts={}){
+  const ep=BYID.get(id); if(!ep)return;
+  sheetId=id; sheetMode="episode";
+  sheetNoteTime=opts.fromNote!=null?opts.fromNote:null;
+  const v=variant(ep).v,pod=isPod(ep);
+  const kicker=pod?`L/L Research podcast · Episode ${ep.order}`
+    :`Episode ${String(ep.order).padStart(2,"0")} · ${esc(collName(ep.collection))}`;
+  const meta=pod
+    ?`<span>${esc(writtenDate(ep.date))}</span><span>·</span><span>${fmt(v.duration_sec)}</span><span>·</span><span>Jim McCarty · Gary Bean · Austin Bridges</span>`
+    :`${(ep.entities||[]).map(x=>`<span class="chip">${esc(x)}</span>`).join("")}
+      ${ep.theme?`<span>·</span><button class="tlink" data-theme="${esc(ep.theme)}">${esc(themeName(ep.theme))}</button>`:""}
+      <span>·</span><span>${fmt(v.duration_sec)}</span>
+      ${ep.date&&!v.title.includes(ep.date.slice(0,4))?`<span>·</span><span>${esc(writtenDate(ep.date))}</span>`:""}`;
+  openSheet(`<div class="detail-art" style="${artFor(ep)}">${ORB}<button class="detail-close" id="dClose" aria-label="Close">${I.close}</button></div>
+  <div class="detail-body">
+   <div class="detail-toprow"><div class="detail-kicker" style="margin:0">${kicker}${PLAYED.has(id)?' · <span style="color:var(--gold-bright)">Played</span>':""}</div>
+   <button class="shareicon" id="dShare" aria-label="Share episode">${I.share}</button></div>
+   <h2>${esc(v.title)}</h2>
+   <div class="detail-meta">${meta}</div>
+   <div id="epState"></div>
+   <div id="dBody"><p class="pod-note">Loading details…</p></div>
+  </div>`,opts.keepScroll);
+  $("dClose").onclick=closeSheet;
+  $("sheetInner").querySelectorAll(".tlink[data-theme]").forEach(b=>b.onclick=()=>goTheme(b.dataset.theme));
+  $("dShare").onclick=()=>shareEpisode(ep);
+  renderEpState();
+  loadEpisodeBody(ep);
+}
+const openDetail=openEpisode; /* the name the tests and old links know */
+function openPlayer(){if(P.id)openEpisode(P.id)}
+
+function renderEpState(){
+  const ep=BYID.get(sheetId), box=$("epState");
+  if(!ep||!box)return;
+  if(P.id===ep.id)renderListening(ep,box); else renderLooking(ep,box);
+  paintPlayer();
+}
+function keepPills(ep,dlFirst){
+  const save=`<button class="utilbtn${SAVED.has(ep.id)?" on":""}" id="dSave" data-sv="${ep.id}">${SAVED.has(ep.id)?"Saved ✓":"Save"}</button>`;
+  const dl=isPod(ep)?"":`<button class="utilbtn${dlDone.has(ep.id)?" on":""}" id="dDl" data-dl="${ep.id}">${dlLabel(ep.id)}</button>`;
+  return (dlFirst?dl+save:save+dl)+`<button class="utilbtn" id="dNote">Note</button>`;
+}
+function wireKeep(ep){
+  $("dSave").onclick=()=>toggleSaved(ep.id);
+  const dl=$("dDl"); if(dl)dl.onclick=()=>toggleDownload(ep);
+  $("dNote").onclick=()=>openNoteEditor(ep);
+}
+function renderLooking(ep,box){
+  const v=variant(ep).v,pr=progFor(ep.id),has=pr&&pr.s>2;
+  box.innerHTML=`
+   <button class="bigplay" id="dPlayNow">${I.play} ${has?"Resume · "+fmt(pr.s):"Play"}</button>
+   ${has?`<div class="ro-prog"><div style="width:${Math.min(100,pr.s/v.duration_sec*100)}%"></div></div>
+          <div class="ro-note">${fmt(pr.s)} of ${fmt(v.duration_sec)} · ${fmt(Math.max(0,v.duration_sec-pr.s))} left</div>`:""}
+   <div class="p-utils" style="justify-content:flex-start;margin:0 0 6px">
+    ${keepPills(ep)}
+    ${sheetNoteTime!=null?`<button class="utilbtn" id="dFromNote">Play from ${fmt(sheetNoteTime)}</button>`:""}
+    ${has?'<button class="utilbtn" id="dRestart">Start over</button>':""}
+   </div>`;
+  const start=pos=>{loadEpisode(ep.id,{autoplay:true,...queueForPlay(ep),
+      ...(pos!=null?{position:pos}:{})});
+    sheetNoteTime=null; renderEpState()}; /* the sheet transforms in place */
+  $("dPlayNow").onclick=()=>start(null);
+  const rs=$("dRestart"); if(rs)rs.onclick=()=>start(0);
+  const fn=$("dFromNote"); if(fn)fn.onclick=()=>start(sheetNoteTime);
+  wireKeep(ep);
+}
+function renderListening(ep,box){
+  const i=P.queue.indexOf(P.id),pod=isPod(ep);
+  box.innerHTML=`<div class="player" id="playerBox">
+    <canvas class="viz" id="dViz" aria-hidden="true"></canvas>
     <div class="p-top"><span class="p-time" id="pCur">${fmt(effectiveTime())}</span>
      <input class="scrub" id="pScrub" type="range" min="0" max="1000" value="0" aria-label="Seek">
      <span class="p-time" id="pDur">${fmt(duration())}</span></div>
@@ -412,165 +878,306 @@ function openPlayer(){
      <button class="p-btn sm" id="pFwd" aria-label="Forward 30 seconds">+30</button></div>
     <div class="p-utils">
      <button class="utilbtn speedbtn" id="pSpeed"></button>
-     <button class="utilbtn" id="pSleep">${SLEEPS[sleepIx]?SLEEPS[sleepIx]+" min":"Sleep"}</button>
-     <button class="utilbtn" id="pNote">Note</button>
-     <button class="utilbtn" id="pDetail">Details</button></div>
-    <div class="queue-note">${esc(P.queueLabel||"")} · ${i+1} of ${P.queue.length}${P.queue[i+1]?" · Next: "+esc(titleOf(BYID.get(P.queue[i+1]))):""}</div>
-   </div></div>`);
-  $("dClose").onclick=closeSheet;
+     <button class="utilbtn musicbtn${MUS.on?" on":""}" id="pMusic">${I.music} Music</button>
+     <button class="utilbtn" id="pSleep">Sleep</button></div>
+    <div class="p-utils keep">${keepPills(ep,true)}</div>
+    <div class="queue-note" id="queueNote">${esc(P.queueLabel||"")} · ${i+1} of ${P.queue.length}${P.queue[i+1]?" · Next: "+esc(titleOf(BYID.get(P.queue[i+1]))):""}</div>
+   </div>`;
   $("pPlay").onclick=togglePlay;
   $("pBack").onclick=()=>seekTo(effectiveTime()-15);
   $("pFwd").onclick=()=>seekTo(effectiveTime()+30);
-  $("pPrev").onclick=()=>{if(step(-1,true))openPlayer()};
-  $("pNext").onclick=()=>{if(step(1,true))openPlayer()};
-  $("pDetail").onclick=()=>openDetail(P.id);
-  $("pNote").onclick=()=>openNoteEditor(currentEp());
+  $("pPrev").onclick=()=>{if(step(-1,true))openEpisode(P.id,{keepScroll:true})};
+  $("pNext").onclick=()=>{if(step(1,true))openEpisode(P.id,{keepScroll:true})};
   $("pSpeed").onclick=cycleSpeed; $("pSleep").onclick=cycleSleep;
-  if(SLEEPS[sleepIx])$("pSleep").classList.add("on");
+  $("pMusic").onclick=musicToggle;
+  wireKeep(ep); paintSleep();
   const sc=$("pScrub");
   sc.addEventListener("input",()=>{scrubbing=true;const t=duration()*sc.value/1000;
     $("pCur").textContent=fmt(t);sc.style.setProperty("--f",(sc.value/10)+"%")});
   sc.addEventListener("change",()=>{scrubbing=false;seekTo(duration()*sc.value/1000)});
-  paintPlayer();
+  startBars($("dViz"),ep);
 }
-function cycleSpeed(){
-  const i=SPEEDS.indexOf(speed); speed=SPEEDS[(i+1)%SPEEDS.length];
-  audio.playbackRate=speed; localStorage.setItem("wfw_speed",String(speed)); paintSpeed(); updatePositionState();
+async function shareEpisode(ep){
+  const url=location.origin+location.pathname+(isPod(ep)?"?view=podcasts&pod="+ep.order:"?ep="+ep.id);
+  if(navigator.share){try{await navigator.share({title:titleOf(ep),url});return}
+    catch(e){if(e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);toast("Link copied")}
+  catch(e){toast("Couldn't copy the link — it's in the address bar after you open this episode")}
 }
-function cycleSleep(){
-  sleepIx=(sleepIx+1)%SLEEPS.length; clearTimeout(sleepTO);
-  const m=SLEEPS[sleepIx],b=$("pSleep");
-  if(b){b.textContent=m?m+" min":"Sleep";b.classList.toggle("on",!!m)}
-  if(m){toast("Sleep timer: "+m+" minutes");
-    sleepTO=setTimeout(()=>{audio.pause();saveFromElement("pause");sleepIx=0;toast("Sleep timer ended");paintPlayer()},m*60000)}
-}
-$("mPlay").onclick=togglePlay; $("mNext").onclick=()=>step(1,true);
-$("mBack").onclick=()=>seekTo(effectiveTime()-15); $("mOpen").onclick=openPlayer;
-
-/* ---------- detail: browsing never hijacks playback ---------- */
-async function openDetail(id){
-  const ep=BYID.get(id); if(!ep)return;
-  const v=variant(ep).v,pod=ep.collection==="podcasts",pr=progFor(id),isNow=P.id===id;
-  openSheet(`<div class="detail-art" style="${artFor(ep)}">${ORB}<button class="detail-close" id="dClose" aria-label="Close">${I.close}</button></div>
-  <div class="detail-body"><div class="detail-kicker">${esc(pod?"L/L Research podcast":(themeName(ep.theme)||collName(ep.collection)))}</div>
-  <h2>${esc(v.title)}</h2>
-  <div class="detail-meta"><span>${fmt(v.duration_sec)}</span>${ep.date?`<span>· ${esc(ep.date)}</span>`:""}${(ep.entities||[]).length?`<span>· ${esc(ep.entities.join(" · "))}</span>`:""}${PLAYED.has(id)?"<span>· Played</span>":""}</div>
-  ${isNow?`<button class="bigplay" id="dPlayNow">${audio.paused?I.play:I.pause} ${audio.paused?"Resume":"Pause"} · ${fmt(effectiveTime())}</button>
-           <button class="utilbtn" id="dOpenPlayer" style="width:100%;margin-bottom:16px">Open player</button>`
-        :`<button class="bigplay" id="dPlayNow">${I.play} ${pr&&pr.s>2?"Resume at "+fmt(pr.s):"Play"}</button>`}
-  <div class="p-utils" style="justify-content:flex-start;margin:0 0 6px">
-    <button class="utilbtn${SAVED.has(id)?" on":""}" id="dSave">${SAVED.has(id)?"Saved":"Save"}</button>
-    ${pod?"":`<button class="utilbtn${dlDone.has(id)?" on":""}" id="dDl">${dlDone.has(id)?"Downloaded":"Download"}</button>`}
-    <button class="utilbtn" id="dNote">Note</button><button class="utilbtn" id="dShare">Share</button>
-    ${pr&&pr.s>2&&!isNow?'<button class="utilbtn" id="dRestart">Start over</button>':""}
-  </div><div id="dBody"><p class="pod-note">Loading details…</p></div></div>`);
-  $("dClose").onclick=closeSheet;
-  const queue=filtered.some(e=>e.id===id)?filtered.map(e=>e.id):null;
-  const ql=pod?"Law of One Podcast":(activeTheme?themeName(activeTheme):undefined);
-  $("dPlayNow").onclick=()=>{if(P.id===id){togglePlay();openDetail(id)}
-    else{loadEpisode(id,{autoplay:true,queue,queueLabel:ql});openPlayer()}};
-  const op=$("dOpenPlayer"); if(op)op.onclick=openPlayer;
-  const rs=$("dRestart"); if(rs)rs.onclick=()=>{loadEpisode(id,{autoplay:true,queue,queueLabel:ql,position:0});openPlayer()};
-  $("dSave").onclick=e=>{SAVED.has(id)?SAVED.delete(id):SAVED.add(id);store.set("wfw_saved",[...SAVED]);openDetail(id)};
-  $("dNote").onclick=()=>openNoteEditor(ep);
-  const dl=$("dDl"); if(dl)dl.onclick=()=>toggleDownload(ep,dl);
-  $("dShare").onclick=async()=>{const url=location.origin+location.pathname+(pod?"?view=podcasts&pod="+ep.order:"?ep="+id);
-    if(navigator.share){try{await navigator.share({title:v.title,url});return}catch(e){if(e.name==="AbortError")return}}
-    try{await navigator.clipboard.writeText(url);toast("Link copied")}catch(e){prompt("Copy this link:",url)}};
+async function loadEpisodeBody(ep){
+  const id=ep.id,pod=isPod(ep),v=variant(ep).v;
   try{
     const details=await loadDetails(pod?"podcasts":"archive"),d=details[id]||{};
-    if(!$("dBody"))return;
+    if(sheetId!==id||!$("dBody"))return;
     if(pod){
-      const pts=d.interesting_points||[];
-      $("dBody").innerHTML=(d.transcript_summary?`<div class="transcript"><h4>Summary</h4><div class="tbody">${esc(d.transcript_summary)}</div></div>`:"")
+      const pts=d.interesting_points||[],tr=v.transcript;
+      $("dBody").innerHTML=
+       (d.transcript_summary?`<div class="transcript"><h4>Summary — from the transcript</h4><div class="tbody">${esc(d.transcript_summary)}</div></div>`:"")
       +(pts.length?`<div class="pod-points"><h4>Interesting moments</h4>${pts.map(x=>{const s=tsSec(x.timestamp);
         return `<div class="pod-point">${s!=null?`<button class="pod-ts" data-sec="${s}">${esc(x.timestamp)}</button>`:""}<span>${esc(x.point)}</span></div>`}).join("")}</div>`:"")
-      +`<div class="sources">Audio hosted by L/L Research · <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">llresearch.org</a></div>`;
+      +(tr?`<div class="transcript-disclosure"><button id="dTranscript">Transcript</button><div id="dTranscriptBody"></div></div>`:"")
+      +`<div class="sources">Audio hosted by L/L Research · <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">llresearch.org</a> · <a href="https://podcasts.apple.com/us/podcast/l-l-researchs-law-of-one-podcast/id1000230848" target="_blank" rel="noopener">Apple Podcasts</a></div>`;
       $("dBody").querySelectorAll(".pod-ts").forEach(b=>b.onclick=()=>{
         const sec=+b.dataset.sec;
-        if(P.id!==id)loadEpisode(id,{autoplay:true,queue,queueLabel:ql,position:sec});
+        if(P.id!==id){loadEpisode(id,{autoplay:true,...queueForPlay(ep),position:sec});renderEpState()}
         else seekTo(sec,{play:true});
-        openPlayer()});
+        $("modal").querySelector(".sheet").scrollTo({top:0,behavior:"smooth"})});
+      const tb=$("dTranscript");
+      if(tb)tb.onclick=async()=>{
+        const body=$("dTranscriptBody");
+        if(body.innerHTML){body.innerHTML="";tb.textContent="Transcript";return}
+        tb.textContent="Loading transcript…";
+        try{const r=await fetch("data/"+tr); if(!r.ok)throw 0;
+          body.innerHTML=`<div class="tbody">${esc(await r.text())}</div>`;
+          tb.textContent="Hide transcript";
+        }catch(e){tb.textContent="Transcript";
+          body.innerHTML=`<div class="errorbox">The transcript couldn't load${navigator.onLine===false?" while offline":""}. It'll be here after one online visit.</div>`}};
     }else{
       const rel=CAT.episodes.filter(e=>e.theme&&e.theme===ep.theme&&e.id!==id).slice(0,4);
-      $("dBody").innerHTML=(v.summary?`<div class="transcript"><h4>About this session</h4><div class="tbody">${esc(v.summary)}${d.blurb?"\n\n"+esc(d.blurb):""}</div></div>`:"")
-      +(d.analysis&&d.analysis.keywords?`<div class="sources">${esc(d.analysis.keywords.join(" · "))}</div>`:"")
-      +(rel.length?`<div class="related"><h4>Related sessions</h4>${rel.map(r=>`<button class="rel" data-rel="${r.id}"><span class="rel-art" style="${artFor(r)}">${ORB}</span><span><b style="font-family:var(--serif)">${esc(titleOf(r))}</b><br><span class="note-date">${fmt(variant(r).v.duration_sec)}</span></span></button>`).join("")}</div>`:"")
-      +`<div class="disclaimer">An AI-voiced, word-for-word reading. Not affiliated with or endorsed by L/L Research.</div>`;
-      $("dBody").querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>openDetail(b.dataset.rel));
+      /* The summary and the source line. No analysis keywords — those are
+         for the search index, and they read as debug output on the page. */
+      $("dBody").innerHTML=
+       (v.summary?`<div class="transcript"><h4>About this session</h4><div class="tbody">${esc(v.summary)}</div></div>`:"")
+      +((d.sources||[]).length?`<div class="sources">${d.sources.map(s=>
+          `<div>After ${esc(s.entity)}${s.session_label?" · "+esc(s.session_label):""}${s.date?" · "+esc(s.date):""}</div>`).join("")}</div>`:"")
+      +(rel.length?`<div class="related"><h4>Related episodes</h4>${rel.map(r=>
+          `<button class="rel" data-rel="${r.id}"><span class="rel-art" style="${artFor(r)}">${ORB}</span>
+           <span class="rel-info"><b>${esc(titleOf(r))}</b>
+           ${summaryOf(r)?`<span>${esc(summaryOf(r))}</span>`:""}
+           <span class="note-date">${esc(collName(r.collection))} · ${fmt(variant(r).v.duration_sec)}</span></span></button>`).join("")}</div>`:"")
+      +`<div class="disclaimer">Independent, AI-voiced, interpretive work · not affiliated with or endorsed by L/L Research</div>`;
+      $("dBody").querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>openEpisode(b.dataset.rel));
     }
-  }catch(e){const b=$("dBody"); if(b)b.innerHTML=`<div class="errorbox">Details couldn't load${navigator.onLine===false?" while offline":""}. The episode itself can still play if its audio is reachable.<br><button onclick="document.getElementById('dBody').dataset.r=1">Dismiss</button></div>`}
+  }catch(e){const b=$("dBody");
+    if(b&&sheetId===id)b.innerHTML=`<div class="errorbox">Details couldn't load${navigator.onLine===false?" while offline":""}. The episode itself can still play if its audio is reachable.</div>`}
 }
 function tsSec(ts){if(!ts)return null;const p=String(ts).split(":").map(Number);
   return p.some(isNaN)?null:p.reduce((a,x)=>a*60+x,0)}
 
-/* ---------- offline downloads (same cache, byte-identical URLs) ---------- */
-const AUDIO_CACHE="wfw-audio-v1",dlDone=new Set(),dlBusy=new Set();
+/* ---------- mini player ----------
+   −15 keeps the visible spot (half-asleep, −15 beats Previous; swapping
+   them is the one line marked below). The strip scrubs again, with a thumb
+   that's always visible and the same durable save as the sheet's scrub. */
+$("mPlay").onclick=togglePlay; $("mNext").onclick=()=>step(1,true);
+$("mBack").onclick=()=>seekTo(effectiveTime()-15); /* <- one-line swap for Previous: ()=>step(-1,true) */
+$("mOpen").onclick=openPlayer;
+(function miniScrubBind(){
+  const el=$("miniProg");
+  const at=e=>{const r=el.getBoundingClientRect();
+    return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*duration()};
+  const show=t=>{const d=duration(),f=d?t/d:0;
+    $("miniFill").style.width=(f*100)+"%"; $("miniThumb").style.left=(f*100)+"%";
+    $("miniSub").textContent=`${fmt(t)} of ${fmt(d)}`};
+  el.addEventListener("pointerdown",e=>{if(!P.id)return;
+    e.preventDefault(); try{el.setPointerCapture(e.pointerId)}catch(err){}
+    miniScrub=at(e); show(miniScrub)});
+  el.addEventListener("pointermove",e=>{if(miniScrub!=null){miniScrub=at(e);show(miniScrub)}});
+  const end=()=>{if(miniScrub==null)return; const t=miniScrub; miniScrub=null; seekTo(t)};
+  el.addEventListener("pointerup",end);
+  el.addEventListener("pointercancel",()=>{miniScrub=null;paintTimes()});
+})();
+
+/* ---------- offline downloads ----------
+   Same cache, byte-identical URLs. Topic downloads are back — sequential,
+   per-file timeout, retry by tapping again — plus the two things they
+   lacked: the real size in the confirm, and a cancel. Download-all stays
+   out: the archive is about 22 GB and iOS cache storage won't hold it
+   reliably, so the button would promise everything and lose pieces. */
+const AUDIO_CACHE="wfw-audio-v1",dlDone=new Set(),dlProg={},topicJobs=new Map();
+function dlIcon(id){
+  if(dlProg[id]!=null)return '<span>'+Math.round(dlProg[id]*100)+'%</span>';
+  if(dlDone.has(id))return I.check;
+  return I.dl;
+}
+function dlLabel(id){
+  if(dlProg[id]!=null)return 'Downloading '+Math.round(dlProg[id]*100)+'%';
+  return dlDone.has(id)?'Downloaded ✓':'Download';
+}
+function paintDl(id){
+  document.querySelectorAll(`[data-dl="${id}"]`).forEach(el=>{
+    const busy=dlProg[id]!=null,done=dlDone.has(id);
+    el.classList.toggle('done',done&&!busy); el.classList.toggle('busy',busy);
+    el.classList.toggle('on',done&&el.id==="dDl");
+    el.innerHTML=el.id==="dDl"?dlLabel(id):dlIcon(id);});
+}
 async function refreshDownloads(){
   if(!("caches" in window))return;
   try{const c=await caches.open(AUDIO_CACHE),urls=new Set((await c.keys()).map(r=>r.url));
     dlDone.clear(); CAT.episodes.forEach(e=>{if(urls.has(audioURL(e)))dlDone.add(e.id)})}catch(e){}
 }
-async function toggleDownload(ep,btn){
-  if(dlBusy.has(ep.id))return;
-  if(dlDone.has(ep.id)){if(!confirm("Remove this download?"))return;
-    const c=await caches.open(AUDIO_CACHE);await c.delete(audioURL(ep));dlDone.delete(ep.id);openDetail(ep.id);return}
-  dlBusy.add(ep.id); btn.textContent="Downloading…";
-  try{
-    const r=await fetch(audioURL(ep)); if(!r.ok)throw new Error(r.status);
-    const total=+r.headers.get("content-length")||0,rd=r.body&&r.body.getReader();let blob;
-    if(rd){const chunks=[];let got=0;
-      while(true){const{done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;
-        if(total)btn.textContent="Downloading "+Math.round(got/total*100)+"%"}
-      blob=new Blob(chunks,{type:"audio/mpeg"});
-    }else blob=await r.blob();
-    const c=await caches.open(AUDIO_CACHE);
-    await c.put(audioURL(ep),new Response(blob,{headers:{"Content-Type":"audio/mpeg","Content-Length":String(blob.size)}}));
-    dlDone.add(ep.id); toast("Downloaded for offline listening");
-  }catch(e){toast("Download failed — check your connection and try again.")}
-  dlBusy.delete(ep.id); if(currentEp()||true)openDetail(ep.id);
+async function fetchAndCache(ep,signal){
+  const r=await fetch(audioURL(ep),signal?{signal}:undefined);
+  if(!r.ok)throw new Error("http "+r.status);
+  const total=+r.headers.get("content-length")||0,rd=r.body&&r.body.getReader();let blob;
+  if(rd){const chunks=[];let got=0;
+    while(true){const{done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;
+      if(total){dlProg[ep.id]=got/total;paintDl(ep.id)}}
+    blob=new Blob(chunks,{type:"audio/mpeg"});
+  }else blob=await r.blob();
+  const c=await caches.open(AUDIO_CACHE);
+  await c.put(audioURL(ep),new Response(blob,{headers:{"Content-Type":"audio/mpeg","Content-Length":String(blob.size)}}));
+}
+function fetchWithTimeout(ep,ms,job){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),ms||120000);
+  if(job)job.ctl=ctl;
+  return fetchAndCache(ep,ctl.signal).finally(()=>clearTimeout(t));
+}
+async function toggleDownload(ep){
+  if(dlProg[ep.id]!=null)return;
+  if(dlDone.has(ep.id)){
+    if(!confirm("Remove this download?"))return;
+    try{const c=await caches.open(AUDIO_CACHE);await c.delete(audioURL(ep))}catch(e){}
+    dlDone.delete(ep.id); paintDl(ep.id); paintTopicsDl(); toast("Offline copy removed");
+    if(S().dl)applyFilters(); return;
+  }
+  dlProg[ep.id]=0; paintDl(ep.id);
+  try{await fetchAndCache(ep); delete dlProg[ep.id]; dlDone.add(ep.id);
+    toast("Saved for offline listening")}
+  catch(e){delete dlProg[ep.id]; toast("Download failed — try again")}
+  paintDl(ep.id); paintTopicsDl();
+}
+function topicState(id){
+  const eps=CAT.episodes.filter(e=>e.theme===id);
+  return {eps,total:eps.length,done:eps.filter(e=>dlDone.has(e.id)).length,
+          busy:topicJobs.has(id)||eps.some(e=>dlProg[e.id]!=null)}}
+function topicDlIcon(id){
+  const st=topicState(id);
+  if(st.busy)return `<span>${st.done}/${st.total}</span>`;
+  if(st.total&&st.done===st.total)return I.check;
+  return I.dl;
+}
+function paintTopicsDl(){
+  document.querySelectorAll("[data-tdl]").forEach(b=>{
+    const st=topicState(b.dataset.tdl);
+    b.classList.toggle("done",st.total>0&&st.done===st.total&&!st.busy);
+    b.classList.toggle("busy",st.busy);
+    b.innerHTML=topicDlIcon(b.dataset.tdl);
+    b.setAttribute("aria-label",st.busy
+      ?`Downloading ${themeName(b.dataset.tdl)}, ${st.done} of ${st.total} — tap to cancel`
+      :`Download all sessions in ${themeName(b.dataset.tdl)} for offline listening`);});
+}
+/* Real byte counts from the catalog; the few episodes without one are
+   estimated at the catalog's median rate, and the word "about" covers it. */
+function bytesOf(ep){const a=variant(ep).v.audio;
+  return a.bytes||Math.round(variant(ep).v.duration_sec*20000)}
+function sizeText(bytes){
+  if(bytes>=1e9)return (bytes/1e9).toFixed(1).replace(/\.0$/,"")+" GB";
+  return Math.max(1,Math.round(bytes/1e6))+" MB"}
+async function downloadTopic(id){
+  if(topicJobs.has(id)){ /* tapping the progress cancels */
+    const job=topicJobs.get(id); job.cancel=true; if(job.ctl)job.ctl.abort();
+    toast("Cancelling — what's already saved stays saved"); return;
+  }
+  const missing=CAT.episodes.filter(e=>e.theme===id&&!dlDone.has(e.id)&&dlProg[e.id]==null);
+  if(!missing.length){toast("All sessions in this topic are saved for offline");return}
+  const size=missing.reduce((a,e)=>a+bytesOf(e),0);
+  if(!confirm(`Download ${themeName(id)} — ${missing.length} session${missing.length>1?"s":""} · about ${sizeText(size)} — for offline listening?`))return;
+  const job={cancel:false,ctl:null}; topicJobs.set(id,job); paintTopicsDl();
+  let ok=0,fail=0;
+  for(const ep of missing){
+    if(job.cancel)break;
+    dlProg[ep.id]=0; paintDl(ep.id); paintTopicsDl();
+    try{await fetchWithTimeout(ep,120000,job); delete dlProg[ep.id]; dlDone.add(ep.id); ok++}
+    catch(e){delete dlProg[ep.id]; if(!job.cancel)fail++}
+    paintDl(ep.id); paintTopicsDl();
+  }
+  topicJobs.delete(id); paintTopicsDl();
+  toast(job.cancel?`Stopped. ${ok} session${ok===1?"":"s"} saved; tap the button to continue later`
+    :fail?`Saved ${ok} of ${missing.length} sessions — ${fail} failed, tap the button to retry`
+    :"Topic saved for offline listening");
+  if(S().dl)applyFilters();
 }
 
 /* ---------- My Heart ---------- */
 function paintHeartBadge(){const b=$("heartBadge");b.hidden=!HEART.length;b.textContent=HEART.length>99?"99+":HEART.length}
 function openNoteEditor(ep){
-  const at=P.id===ep.id?Math.round(effectiveTime()):null;
-  openSheet(`<div class="detail-body noteedit"><button class="detail-close" id="dClose">${I.close}</button>
-  <div class="detail-kicker">A note for your heart</div><h2>${esc(titleOf(ep))}</h2>
-  <p class="pod-note">${at?"At "+fmt(at):""}</p><textarea id="noteText" placeholder="What stayed with you?"></textarea>
-  <div class="heart-tools"><button class="btn primary" id="noteSave">Keep it</button></div></div>`);
-  $("dClose").onclick=()=>openDetail(ep.id);
-  $("noteSave").onclick=()=>{const t=$("noteText").value.trim();if(!t)return;
+  sheetMode="note"; sheetId=ep.id;
+  const pr=progFor(ep.id);
+  const at=P.id===ep.id?Math.round(effectiveTime()):(pr&&pr.s>2?Math.round(pr.s):null);
+  openSheet(`<div class="detail-art" style="${artFor(ep)}">${ORB}
+    <button class="detail-close" id="nClose" aria-label="Close">${I.close}</button></div>
+  <div class="detail-body noteedit">
+   <div class="detail-kicker" style="margin:0 0 10px">A note for your heart</div>
+   <h2>${esc(titleOf(ep))}</h2>
+   <div class="note-meta">Episode ${String(ep.order).padStart(2,"0")}${at!=null?" · "+fmt(at):""}</div>
+   <textarea id="noteText" rows="6" placeholder="What moved you?"></textarea>
+   <div class="note-actions"><button class="btn" id="noteCancel">Cancel</button>
+   <button class="btn primary" id="noteSave">Keep it</button></div></div>`);
+  /* Back to the exact sheet state he came from — if he was listening,
+     he's listening again, scrub bar and all. One sheet makes that free. */
+  const back=()=>openEpisode(ep.id);
+  $("nClose").onclick=back; $("noteCancel").onclick=back;
+  $("noteSave").onclick=()=>{const t=$("noteText").value.trim();
+    if(!t){toast("Write something first");return}
     HEART.unshift({id:(crypto.randomUUID?crypto.randomUUID():"h"+Date.now()),episodeId:ep.id,
       episodeTitle:titleOf(ep),text:t,createdAt:Date.now(),audioTime:at,lang:LANG});
-    store.set("vfa:heart:v1",HEART);paintHeartBadge();toast("Kept in your heart");openDetail(ep.id)};
-  setTimeout(()=>$("noteText").focus(),60);
+    store.set("vfa:heart:v1",HEART);paintHeartBadge();toast("Kept in your heart");back()};
+  setTimeout(()=>{const ta=$("noteText");if(ta)ta.focus()},80);
 }
 function openHeart(){
-  openSheet(`<div class="detail-body"><button class="detail-close" id="dClose">${I.close}</button>
-  <div class="detail-kicker">Your notes</div><h2>My <em>Heart</em></h2>
-  <div class="heart-tools"><input class="heart-search" id="heartQ" type="search" placeholder="Search your notes…">
-  <button class="btn" id="heartExport">Export</button></div><div id="heartList"></div></div>`);
+  sheetMode="heart"; sheetId=null;
+  openSheet(`<div class="detail-body">
+   <div class="detail-toprow"><div class="detail-kicker" style="margin:0">Your notes, kept</div>
+   <button class="detail-close" id="dClose" aria-label="Close">${I.close}</button></div>
+   <h2>My <em>Heart</em></h2>
+   <div class="heart-tools"><input class="heart-search" id="heartQ" type="search" placeholder="Search your notes…" autocomplete="off">
+   <button class="btn" id="heartExport">Export</button></div><div id="heartList"></div></div>`);
   $("dClose").onclick=closeSheet;
   $("heartQ").addEventListener("input",e=>renderHeart(e.target.value));
-  $("heartExport").onclick=()=>{const md="# My Heart\n\n"+HEART.map(n=>`## ${n.episodeTitle||"Unlinked"}\n${n.audioTime?"At "+fmt(n.audioTime)+"\n":""}\n${n.text}\n`).join("\n");
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md],{type:"text/markdown"}));
-    a.download="my-heart.md";a.click()};
+  $("heartExport").onclick=exportHeart;
   renderHeart("");
 }
 function renderHeart(q){
-  q=q.toLowerCase();
+  q=(q||"").toLowerCase();
   const list=HEART.filter(n=>!q||n.text.toLowerCase().includes(q)||(n.episodeTitle||"").toLowerCase().includes(q));
-  $("heartList").innerHTML=list.length?list.map(n=>`<div class="note" data-id="${n.id}"><div class="note-text">${esc(n.text)}</div>
-   <div class="note-foot"><button class="mini" data-a="open">${esc(n.episodeTitle||"Episode")}${n.audioTime?" · "+fmt(n.audioTime):""}</button>
-   <span class="note-date">${new Date(n.createdAt).toLocaleDateString()}</span>
-   <button class="mini" data-a="ask">Ask the Oracle</button><button class="mini" data-a="edit">Edit</button><button class="mini" data-a="del">Delete</button></div></div>`).join("")
-   :'<div class="empty"><h3>Nothing here yet.</h3><p>Notes you keep while listening will live here.</p></div>';
-  $("heartList").querySelectorAll(".note").forEach(el=>{const n=HEART.find(x=>x.id===el.dataset.id);
-    el.querySelector('[data-a=open]').onclick=()=>n.episodeId&&openDetail(n.episodeId);
-    el.querySelector('[data-a=ask]').onclick=()=>openOracle([n.text]);
-    el.querySelector('[data-a=del]').onclick=()=>{if(confirm("Let this note go?")){HEART=HEART.filter(x=>x.id!==n.id);store.set("vfa:heart:v1",HEART);paintHeartBadge();renderHeart($("heartQ").value)}};
-    el.querySelector('[data-a=edit]').onclick=()=>{const t=prompt("Edit note",n.text);if(t&&t.trim()){n.text=t.trim();n.updatedAt=Date.now();store.set("vfa:heart:v1",HEART);renderHeart($("heartQ").value)}};});
+  $("heartList").innerHTML=list.length?list.map(n=>`<div class="note" data-id="${n.id}">
+    <div class="note-text">${esc(n.text)}</div>
+    <div class="note-foot">
+     ${n.episodeId?`<button class="note-ep" data-a="open">${esc(n.episodeTitle||"Episode")}</button>`:""}
+     ${n.audioTime!=null?`<span class="note-date">${fmt(n.audioTime)}</span>`:""}
+     <span class="note-date">${fmtDate(n.createdAt)}</span>
+     <span class="note-ops"><button class="mini" data-a="ask">Ask the oracle</button>
+     <button class="mini" data-a="edit">Edit</button><button class="mini" data-a="del">Delete</button></span>
+    </div></div>`).join("")
+   :`<div class="empty"><h3>${HEART.length?"Nothing matches.":"Nothing kept yet."}</h3><p>${HEART.length?"Try a different search.":"Your notes will gather here as you listen."}</p></div>`;
+  $("heartList").querySelectorAll(".note").forEach(el=>{
+    const n=HEART.find(x=>x.id===el.dataset.id); if(!n)return;
+    const on=(a,f)=>{const b=el.querySelector(`[data-a="${a}"]`);if(b)b.onclick=f};
+    on("open",()=>n.episodeId&&BYID.has(n.episodeId)&&openEpisode(n.episodeId,{fromNote:n.audioTime}));
+    on("ask",()=>openOracle([n.text]));
+    on("del",()=>{if(confirm("Let this note go?")){
+      HEART=HEART.filter(x=>x.id!==n.id);store.set("vfa:heart:v1",HEART);
+      paintHeartBadge();renderHeart($("heartQ").value)}});
+    on("edit",()=>{ /* inline, in serif — never a system prompt again */
+      const t=el.querySelector(".note-text");
+      t.innerHTML=`<textarea id="editText" rows="4">${esc(n.text)}</textarea>
+        <div class="note-actions"><button class="btn" id="editCancel">Cancel</button>
+        <button class="btn primary" id="editSave">Save</button></div>`;
+      $("editCancel").onclick=()=>renderHeart($("heartQ").value);
+      $("editSave").onclick=()=>{const v=$("editText").value.trim();
+        if(!v){toast("Write something first");return}
+        n.text=v;n.updatedAt=Date.now();store.set("vfa:heart:v1",HEART);
+        toast("Kept");renderHeart($("heartQ").value)};
+      setTimeout(()=>{const ta=$("editText");
+        if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}},60);
+    });});
+}
+function exportHeart(){
+  if(!HEART.length){toast("Nothing to export yet");return}
+  const byEp={},order=[];
+  HEART.forEach(n=>{const k=n.episodeTitle||"Unlinked";
+    if(!byEp[k]){byEp[k]=[];order.push(k)} byEp[k].push(n)});
+  let md="# My Heart\n\nExported "+new Date().toLocaleDateString()+" from Voices from the Archive.\n\n";
+  order.forEach(k=>{ md+="## "+k+"\n\n";
+    byEp[k].forEach(n=>{ md+="- "+n.text.replace(/\s*\n\s*/g," ")
+      +(n.audioTime!=null?" ("+fmt(n.audioTime)+")":"")+" — "+fmtDate(n.createdAt)+"\n" });
+    md+="\n" });
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([md],{type:"text/markdown"}));
+  a.download="my-heart-"+new Date().toISOString().slice(0,10)+".md";
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  toast("Your heart, exported");
 }
 
 /* ---------- Oracle (it never names where it pulls from) ---------- */
@@ -579,11 +1186,44 @@ const ORACLE_KEY="a16af48d2554193869f51e95784801297ea36eb2bf6d9193c3004f2758ad0d
 const STATION_FALLBACK=[{id:"overall",name:"The Whole Oracle"},{id:"matrix",name:"The Lampkeeper"},
  {id:"potentiator",name:"The Deep Well"},{id:"catalyst",name:"The Thornkeeper"},{id:"experience",name:"The Weaver"},
  {id:"significator",name:"The Mirror"},{id:"transformation",name:"The Crossroads"},{id:"great-way",name:"The Wayfarer"}];
-let oracleStations=null,oracleStation="overall",oracleBusy=false;
+let oracleStations=null,oracleStation="overall",oracleBusy=false,speakBtn=null,speakToken=0;
+function pickVoice(){
+  try{
+    const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().indexOf("en")===0);
+    if(!vs.length)return null;
+    return vs.find(v=>/google us english/i.test(v.name))||vs.find(v=>/samantha/i.test(v.name))||vs.find(v=>/en[-_]us/i.test(v.lang))||vs[0];
+  }catch(e){return null}
+}
+function paintSpeakBtns(){document.querySelectorAll(".speakbtn").forEach(b=>{
+  const on=b===speakBtn;b.classList.toggle("on",on);b.textContent=on?"Stop":"Speak"})}
+function speakText(text,btn){
+  if(!("speechSynthesis" in window)){toast("Speech is not available on this device");return}
+  const synth=window.speechSynthesis, my=++speakToken;
+  if(speakBtn===btn){synth.cancel();speakBtn=null;paintSpeakBtns();return}
+  synth.cancel();
+  const chunks=text.match(/[^.!?…]+[.!?…]+["”)]?/g)||[text];
+  let ix=0;
+  const next=()=>{
+    if(my!==speakToken)return;
+    if(ix>=chunks.length){speakBtn=null;paintSpeakBtns();return}
+    const u=new SpeechSynthesisUtterance(chunks[ix++]);
+    u.rate=0.95; const v=pickVoice(); if(v)u.voice=v;
+    u.onend=()=>{if(my===speakToken)next()};
+    u.onerror=e=>{if(my!==speakToken||(e&&e.error==="interrupted"))return;speakBtn=null;paintSpeakBtns()};
+    synth.speak(u);
+  };
+  speakBtn=btn; paintSpeakBtns();
+  setTimeout(()=>{if(my===speakToken)next()},120); /* iOS drops speak() right after cancel() */
+}
+try{if("speechSynthesis" in window){speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices()}catch(e){}}}}catch(e){}
 async function openOracle(pre){
-  openSheet(`<div class="detail-body"><button class="detail-close" id="dClose">${I.close}</button>
-  <div class="detail-kicker">One oracle · twenty-two archetypes</div><h2>The <em>Oracle</em></h2>
-  <div id="oracleBody"><p class="pod-note">Listening…</p></div></div>`);
+  sheetMode="oracle"; sheetId=null;
+  openSheet(`<div class="detail-body">
+   <div class="detail-toprow"><div class="detail-kicker" style="margin:0">One oracle · twenty-two archetypes</div>
+   <button class="detail-close" id="dClose" aria-label="Close">${I.close}</button></div>
+   <h2>The <em>Oracle</em></h2>
+   <div id="oracleBody"><p class="pod-note">Listening…</p></div></div>`);
   $("dClose").onclick=closeSheet;
   if(!oracleStations){try{const r=await fetch(ORACLE_URL+"/stations");const d=await r.json();
       oracleStations=d.stations&&d.stations.length?d.stations:STATION_FALLBACK}catch(e){oracleStations=STATION_FALLBACK}
@@ -592,59 +1232,94 @@ async function openOracle(pre){
   body.innerHTML=`<div class="stationrow"><select id="oStation">${oracleStations.map(s=>`<option value="${esc(s.id)}"${s.id===oracleStation?" selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
   <label class="attachrow"><input type="checkbox" id="oAttach"${pre?" checked":""}> Attach my heart${pre?" — 1 note ready":HEART.length?" ("+HEART.length+" notes)":""}</label>
   <div class="chatlog" id="oLog"></div>
-  <div class="heart-tools"><input class="heart-search" id="oInput" placeholder="Ask a question…" autocomplete="off"><button class="btn primary" id="oSend">Ask</button></div>`;
+  <div class="heart-tools"><input class="heart-search" id="oInput" type="text" placeholder="Ask the archive…" autocomplete="off"><button class="btn primary" id="oSend">Ask</button></div>`;
   $("oStation").onchange=e=>oracleStation=e.target.value;
+  setTimeout(()=>{const i=$("oInput");if(i)i.focus()},80);
   const send=async()=>{
     if(oracleBusy)return; const q=$("oInput").value.trim(); if(!q)return; $("oInput").value="";
     const log=$("oLog"); log.insertAdjacentHTML("beforeend",`<div class="msg q">${esc(q)}</div>`);
     oracleBusy=true;
     const payload={question:q}; if(oracleStation==="overall")payload.mode="overall";else payload.station=oracleStation;
+    let attached=0;
     if($("oAttach").checked){const texts=(pre&&pre.length?pre:HEART.slice(0,8).map(n=>n.text));
       const kept=[];let total=0; for(const t of texts){const s=String(t).slice(0,400);if(total+s.length>2000)break;kept.push(s);total+=s.length}
-      if(kept.length)payload.heart=kept}
+      if(kept.length){payload.heart=kept;attached=kept.length}}
     const think=document.createElement("div");think.className="msg a";think.innerHTML='<div class="atext" style="color:var(--ink-faint)">Listening…</div>';log.appendChild(think);
     try{const r=await fetch(ORACLE_URL+"/oracle",{method:"POST",headers:{"content-type":"application/json","x-oracle-key":ORACLE_KEY},body:JSON.stringify(payload)});
       const d=await r.json(); if(!r.ok)throw new Error(d.error||r.status);
-      think.innerHTML=`<div class="atext"></div><div class="note-foot" style="margin-top:8px"><button class="mini">Speak</button></div>`;
+      think.innerHTML=`<div class="atext"></div><div class="afoot"><button class="mini speakbtn" aria-label="Speak this answer">Speak</button>${attached?`<span class="note-date">${attached} note${attached>1?"s":""} attached</span>`:""}</div>`;
       think.querySelector(".atext").textContent=d.text; /* sources are deliberately not shown */
-      think.querySelector("button").onclick=()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(d.text))};
+      const btn=think.querySelector(".speakbtn");
+      if(!("speechSynthesis" in window))btn.style.display="none";
+      else btn.onclick=()=>speakText(d.text,btn);
     }catch(e){think.innerHTML='<div class="atext">The oracle is silent — check your connection and try again.</div>'}
     oracleBusy=false; log.scrollTop=log.scrollHeight;};
   $("oSend").onclick=send; $("oInput").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 }
 
 /* ---------- wiring + boot ---------- */
+function syncTabs(){
+  document.querySelectorAll("#viewTabs .pill").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+  const pod=view==="podcasts";
+  $("entWrap").hidden=pod; $("collWrap").hidden=pod;
+  $("dlFilterBtn").hidden=pod; $("shuffleBtn").hidden=pod; /* no chip that can only empty the list */
+  document.querySelector(".find-selects").style.gridTemplateColumns=pod?"1fr":"";
+  $("q").value=S().q;
+  $("qClear").classList.toggle("show",!!S().q);
+  $("q").placeholder=pod?"Search podcast episodes…":"Search titles, voices, topics…";
+  syncChips();
+}
+function syncChips(){
+  $("hidePlayedBtn").classList.toggle("on",S().hide);
+  $("dlFilterBtn").classList.toggle("on",S().dl);
+  $("svFilterBtn").classList.toggle("on",S().saved);
+}
 function setView(v){
-  view=v;
-  document.querySelectorAll("#viewTabs .pill").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
-  $("topicsWrap").hidden=v!=="archive"; $("podNote").hidden=v!=="podcasts";
-  $("entWrap").hidden=$("collWrap").hidden=v!=="archive";
-  $("q").placeholder=v==="podcasts"?"Search podcast episodes…":"Search titles, voices, topics…";
-  applyFilters(); /* switching tabs never touches the player */
-  if(v==="podcasts"&&!DETAILS.podcasts)loadDetails("podcasts").then(()=>{if(view==="podcasts")applyFilters()}).catch(()=>{});
+  view=v; wasFiltered=false; homeScroll=null; syncTabs();
+  applyFilters({noRestore:true}); /* switching tabs never touches the player */
+  if(v==="podcasts"&&!DETAILS.podcasts)
+    loadDetails("podcasts").then(()=>{if(view==="podcasts"){renderContinue();applyFilters({noRestore:true})}}).catch(()=>{});
   try{history.replaceState(null,"",location.pathname+(v==="podcasts"?"?view=podcasts":""))}catch(e){}
 }
 document.querySelectorAll("#viewTabs .pill").forEach(b=>b.onclick=()=>setView(b.dataset.view));
 let searchTO;
 $("q").addEventListener("focus",()=>loadSearch().catch(()=>{}),{once:true});
-$("q").addEventListener("input",()=>{$("qClear").classList.toggle("show",!!$("q").value);
+$("q").addEventListener("input",()=>{S().q=$("q").value;
+  $("qClear").classList.toggle("show",!!$("q").value);
   clearTimeout(searchTO);searchTO=setTimeout(async()=>{try{await loadSearch()}catch(e){}applyFilters()},160)});
-$("qClear").onclick=()=>{$("q").value="";$("qClear").classList.remove("show");applyFilters()};
+$("qClear").onclick=()=>{S().q="";$("q").value="";$("qClear").classList.remove("show");applyFilters()};
 $("sortSel").value=sortMode;
 $("sortSel").onchange=e=>{sortMode=e.target.value;localStorage.setItem("wfw_sort",sortMode);applyFilters()};
-function chip(id,get,set){const b=$(id);b.classList.toggle("on",get());b.onclick=()=>{set(!get());b.classList.toggle("on",get());applyFilters()}}
-chip("hidePlayedBtn",()=>hidePlayed,v=>{hidePlayed=v;localStorage.setItem("wfw_hideplayed",v?"1":"0")});
-chip("dlFilterBtn",()=>showDL,v=>{showDL=v;localStorage.setItem("wfw_showdl",v?"1":"0")});
-chip("svFilterBtn",()=>showSaved,v=>showSaved=v);
-$("shuffleBtn").onclick=()=>{if(filtered.length)openDetail(filtered[Math.floor(Math.random()*filtered.length)].id)};
+$("hidePlayedBtn").onclick=()=>{S().hide=!S().hide;
+  if(view==="archive")localStorage.setItem("wfw_hideplayed",S().hide?"1":"0"); syncChips(); applyFilters()};
+$("dlFilterBtn").onclick=()=>{S().dl=!S().dl; localStorage.setItem("wfw_showdl",S().dl?"1":"0"); syncChips(); applyFilters()};
+$("svFilterBtn").onclick=()=>{S().saved=!S().saved; syncChips(); applyFilters()};
+$("shuffleBtn").onclick=()=>{ /* "I don't want to choose tonight" — so it plays */
+  const pool=filtered.length?filtered:CAT.episodes.filter(e=>!isPod(e));
+  if(!pool.length)return;
+  const ep=pool[Math.floor(Math.random()*pool.length)];
+  loadEpisode(ep.id,{autoplay:true,...queueForPlay(ep)});
+  toast("Shuffled: "+titleOf(ep));
+};
 $("heartBtn").onclick=openHeart; $("oracleBtn").onclick=()=>openOracle(null);
 $("cacheReset").onclick=async()=>{if(!confirm("Reset cached app data? Your notes, saved list, positions and downloads stay."))return;
   try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==AUDIO_CACHE).map(k=>caches.delete(k)));
     const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}catch(e){}
   location.reload()};
-(function stars(){const c=$("stars"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
-  for(let i=0;i<150;i++){x.fillStyle=`rgba(240,234,217,${.15+Math.random()*.5})`;x.beginPath();
-    x.arc(Math.random()*c.width,Math.random()*c.height,Math.random()*1.3+.3,0,6.29);x.fill()}})();
+/* The starfield twinkles again, slowly, each star on its own phase. */
+(function stars(){
+  const c=$("stars"),x=c.getContext("2d"); let stars=[];
+  function seed(){c.width=innerWidth;c.height=innerHeight;
+    stars=Array.from({length:140},()=>({x:Math.random()*c.width,y:Math.random()*c.height,
+      r:Math.random()*1.3+.3,a:.18+Math.random()*.5,ph:Math.random()*6.28,sp:.0002+Math.random()*.0006}))}
+  function draw(t){x.clearRect(0,0,c.width,c.height);
+    for(const s of stars){const a=s.a*(.65+.35*Math.sin(s.ph+t*s.sp*6.28));
+      x.fillStyle=`rgba(240,234,217,${a.toFixed(3)})`;x.beginPath();x.arc(s.x,s.y,s.r,0,6.29);x.fill()}}
+  seed(); addEventListener("resize",()=>{seed();if(REDUCED)draw(0)});
+  if(REDUCED){draw(0);return}
+  let last=0;
+  (function loop(t){if(t-last>80){last=t;draw(t)}requestAnimationFrame(loop)})(0);
+})();
 
 async function boot(){
   try{ CAT=await fetchJSON("data/catalog.json") }
@@ -662,18 +1337,26 @@ async function boot(){
   renderTopics(); renderContinue(); paintHeartBadge();
   const sp=new URLSearchParams(location.search);
   setView(sp.get("view")==="podcasts"?"podcasts":"archive");
-  await refreshDownloads();
-  /* Restore what's was playing into the mini player, paused at the exact
-     saved second. No autoplay attempt — iOS would refuse it anyway. */
+  await refreshDownloads(); paintTopicsDl();
+  document.querySelectorAll(".row [data-dl]").forEach(el=>paintDl(el.dataset.dl));
+  /* Restore what was playing into the mini player, paused at the exact
+     saved second. No autoplay attempt — iOS would refuse it anyway, and
+     the water waits for a tap for the same reason. */
   const last=store.get("wfw_last",null);
   if(last&&BYID.has(last.id))loadEpisode(last.id,{autoplay:false,queue:last.queue,queueLabel:last.queueLabel});
   renderContinue();
-  if(sp.get("ep")&&BYID.has(sp.get("ep")))openDetail(sp.get("ep"));
-  else if(sp.get("pod")){const p=CAT.episodes.find(e=>e.collection==="podcasts"&&e.order===+sp.get("pod"));if(p)openDetail(p.id)}
+  /* Podcast summaries for Continue, in the background; the list doesn't wait. */
+  if(progressItems().some(x=>isPod(x.ep))&&!DETAILS.podcasts)
+    loadDetails("podcasts").then(()=>renderContinue()).catch(()=>{});
+  if(sp.get("ep")&&BYID.has(sp.get("ep")))openEpisode(sp.get("ep"));
+  else if(sp.get("pod")){const p=CAT.episodes.find(e=>isPod(e)&&e.order===+sp.get("pod"));if(p)openEpisode(p.id)}
   if("serviceWorker" in navigator&&location.protocol.startsWith("http"))
     navigator.serviceWorker.register("./sw.js").catch(()=>{});
   window.__voicesReady=true;
 }
 window.Voices={state:()=>({id:P.id,queue:P.queue.slice(),queueLabel:P.queueLabel,pending:P.pending,
-  error:P.error,time:effectiveTime(),speed,paused:audio.paused}),audio};
+  error:P.error,time:effectiveTime(),speed,paused:audio.paused,sheetId,sheetMode}),audio,
+  water:()=>({on:MUS.on,created:!!MUS.el,paused:MUS.el?MUS.el.paused:null,
+    volume:MUS.el?MUS.el.volume:null,loop:MUS.el?MUS.el.loop:null,
+    src:MUS.el?MUS.el.src:null,el:MUS.el})};
 boot();

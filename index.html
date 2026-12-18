@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./app.css?v=7">
 </head><body>
 <div class="cosmos"></div><canvas class="stars" id="stars" aria-hidden="true"></canvas>
 <nav><div class="brand">Voices <em>from the</em> Archive</div>
@@ -21,26 +21,35 @@
 <button class="pill on" data-view="archive" role="tab">Narrations</button>
 <button class="pill" data-view="podcasts" role="tab">Podcasts <small>107</small></button></div>
 
-<section id="contWrap" hidden><div class="sec-head"><h2>Continue <em>listening</em></h2><span class="count">pick up where you left off</span></div>
+<section id="contWrap" hidden><div class="sec-head"><h2>Continue <em>listening</em></h2></div>
 <div class="cont-row" id="contRow"></div></section>
+
+<section id="latestWrap" hidden><div id="featured"></div></section>
+
+<section id="podHead" hidden><div class="sec-head"><h2>L/L Research <em>podcast</em></h2></div>
+<p class="pod-note">The Law of One Podcast, by L/L Research — Jim McCarty, Gary Bean and Austin Bridges, talking through the material in their own words. These are L/L's own episodes, not Voices narrations. Audio is hosted by L/L Research and plays straight from their server; nothing is rehosted here. (No offline download for podcasts — L/L's server does not send the CORS headers that needs, so podcasts play as plain audio.) Summaries are from the full transcripts. <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">L/L Research</a> · <a href="https://podcasts.apple.com/us/podcast/l-l-researchs-law-of-one-podcast/id1000230848" target="_blank" rel="noopener">Apple Podcasts</a></p>
+<div id="podResume"></div></section>
 
 <section>
 <div class="finder">
 <div class="find-search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
 <input id="q" type="search" placeholder="Search titles, voices, topics…" autocomplete="off" enterkeyhint="search">
 <button id="qClear" aria-label="Clear search">✕</button></div>
-<div class="find-tools">
-<label class="fselect"><span>Sort</span><select id="sortSel"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="long">Longest</option><option value="short">Shortest</option></select></label>
+<div class="find-selects">
 <label class="fselect" id="entWrap"><span>Voice</span><select id="entSel"></select></label>
-<label class="fselect" id="collWrap"><span>Collection</span><select id="collSel"></select></label>
+<label class="fselect"><span>Sort</span><select id="sortSel"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="long">Longest</option><option value="short">Shortest</option></select></label>
+</div>
+<div class="find-chips">
+<button class="fchip" id="svFilterBtn">Saved</button>
 <button class="fchip" id="hidePlayedBtn">Hide played</button>
 <button class="fchip" id="dlFilterBtn">Downloaded</button>
-<button class="fchip" id="svFilterBtn">Saved</button>
 <button class="fchip" id="shuffleBtn">Surprise me</button>
+<label class="fselect chipselect" id="collWrap"><span>Collection</span><select id="collSel"></select></label>
 </div></div>
-<p class="pod-note" id="podNote" hidden>The Law of One Podcast, by L/L Research — Jim McCarty, Gary Bean and Austin Bridges, in their own words. Audio plays straight from L/L's server; nothing is rehosted here. <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">L/L Research</a></p>
-<div id="topicsWrap"><div class="sec-head"><h2>Topics</h2><button class="linkbtn" id="topicsToggle"></button></div>
-<div class="topics" id="topics"></div></div>
+<div id="topicsWrap"><div class="sec-head"><h2>Topics</h2></div>
+<div class="topics" id="topics"></div>
+<button class="linkbtn topics-toggle" id="topicsToggle"></button>
+<div id="topicIndex" hidden></div></div>
 <div class="sec-head" id="allHead"><h2 id="listTitle">All sessions</h2><span class="count" id="gridCount">Loading…</span></div>
 <div id="activeFilter"></div>
 <div class="rows" id="grid"></div>
@@ -56,7 +65,7 @@
 <div class="modal" id="modal" hidden><div class="scrim" id="scrim"></div><div class="sheet"><div class="sheet-inner" id="sheetInner"></div></div></div>
 
 <div class="minibar" id="minibar" hidden>
-<div class="mini-prog"><div class="track"></div><div class="fill" id="miniFill"></div></div>
+<div class="mini-prog" id="miniProg" role="slider" aria-label="Seek"><div class="track"></div><div class="fill" id="miniFill"></div><div class="mini-thumb" id="miniThumb"></div></div>
 <div class="mini-inner">
 <button class="mini-openarea" id="mOpen" aria-label="Open player"><span class="mini-art" id="miniArt"></span>
 <span class="mini-info"><b id="miniTitle">–</b><span id="miniSub">–</span></span></button>
@@ -70,5 +79,5 @@
      routed through Web Audio, and hide/show never touches it. That single
      decision is what makes the December resume bug impossible. -->
 <audio id="audio" preload="metadata"></audio>
-<script src="./app.js"></script>
+<script src="./app.js?v=7"></script>
 </body></html>

@@ -2,17 +2,24 @@
    audio network-first with offline-download fallback (Range included).
    Cache names: bump SHELL version on every deploy that changes shell/data;
    AUDIO must stay wfw-audio-v1 forever, or Samuel's downloads vanish. */
-const SHELL='wfw-shell-v6', AUDIO='wfw-audio-v1';
-const PRECACHE=['./','./index.html','./app.css','./app.js','./manifest.webmanifest',
+const SHELL='wfw-shell-v7', AUDIO='wfw-audio-v1';
+const PRECACHE=['./','./index.html','./app.css?v=7','./app.js?v=7','./manifest.webmanifest',
   './data/manifest.json','./data/catalog.json'];
-const WARM=['./data/search.en.json','./data/details/archive.json','./data/details/podcasts.json'];
+const WARM=['./data/search.en.json','./data/details/archive.json','./data/details/podcasts.json','./audio/water-bed-loop.mp3'];
 const AUDIO_HOSTS=['raw.githubusercontent.com','pub-8e7922afef144c8a81b657a25e424b0d.r2.dev'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
-  const c=await caches.open(SHELL); await c.addAll(PRECACHE);
+  const c=await caches.open(SHELL);
+  /* cache:'reload' — the new shell must come from the network, never from
+     the phone's HTTP cache of the previous deploy. */
+  await Promise.all(PRECACHE.map(async u=>{
+    const r=await fetch(u,{cache:'reload'});
+    if(!r.ok)throw new Error('precache '+u+' '+r.status);
+    await c.put(u,r);
+  }));
   await self.skipWaiting();
   /* Warm the lazy tiers without blocking activation: full offline browse,
      search and details after one online visit, podcasts included. */
-  WARM.forEach(u=>fetch(u).then(r=>r.ok&&c.put(u,r)).catch(()=>{}));
+  WARM.forEach(u=>fetch(u,{cache:'reload'}).then(r=>r.ok&&c.put(u,r)).catch(()=>{}));
 })())});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys()
   .then(ks=>Promise.all(ks.filter(k=>k!==SHELL&&k!==AUDIO).map(k=>caches.delete(k))))
@@ -25,7 +32,7 @@ self.addEventListener('fetch',e=>{
   if((req.destination==='audio'||url.pathname.endsWith('.mp3'))&&(same||audioHost)){
     e.respondWith((async()=>{
       try{return await fetch(req)}catch(err){
-        const hit=await (await caches.open(AUDIO)).match(url.href);
+        const hit=await (await caches.open(AUDIO)).match(url.href)||await caches.match(url.href);
         if(!hit)throw err;
         const range=req.headers.get('range'); if(!range)return hit;
         const buf=await hit.arrayBuffer(),m=/^bytes=(\d+)-(\d*)$/.exec(range.trim());
