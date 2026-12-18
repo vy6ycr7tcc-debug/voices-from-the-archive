@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Voices from the Archive</title>
+<meta name="description" content="AI-voiced, word-for-word narrations of the L/L Research channeling archive.">
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#070b16">
+<link rel="apple-touch-icon" href="./icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./app.css">
+</head><body>
+<div class="cosmos"></div><canvas class="stars" id="stars" aria-hidden="true"></canvas>
+<nav><div class="brand">Voices <em>from the</em> Archive</div>
+<div class="nav-actions">
+<button class="iconbtn" id="heartBtn" aria-label="My Heart — your notes" title="My Heart"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg><span class="badge" id="heartBadge" hidden></span></button>
+<button class="iconbtn" id="oracleBtn" aria-label="Oracle" title="Oracle"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg></button>
+</div></nav>
+<main>
+<div class="viewtabs" id="viewTabs" role="tablist">
+<button class="pill on" data-view="archive" role="tab">Narrations</button>
+<button class="pill" data-view="podcasts" role="tab">Podcasts <small>107</small></button></div>
+
+<section id="contWrap" hidden><div class="sec-head"><h2>Continue <em>listening</em></h2><span class="count">pick up where you left off</span></div>
+<div class="cont-row" id="contRow"></div></section>
+
+<section>
+<div class="finder">
+<div class="find-search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+<input id="q" type="search" placeholder="Search titles, voices, topics…" autocomplete="off" enterkeyhint="search">
+<button id="qClear" aria-label="Clear search">✕</button></div>
+<div class="find-tools">
+<label class="fselect"><span>Sort</span><select id="sortSel"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="long">Longest</option><option value="short">Shortest</option></select></label>
+<label class="fselect" id="entWrap"><span>Voice</span><select id="entSel"></select></label>
+<label class="fselect" id="collWrap"><span>Collection</span><select id="collSel"></select></label>
+<button class="fchip" id="hidePlayedBtn">Hide played</button>
+<button class="fchip" id="dlFilterBtn">Downloaded</button>
+<button class="fchip" id="svFilterBtn">Saved</button>
+<button class="fchip" id="shuffleBtn">Surprise me</button>
+</div></div>
+<p class="pod-note" id="podNote" hidden>The Law of One Podcast, by L/L Research — Jim McCarty, Gary Bean and Austin Bridges, in their own words. Audio plays straight from L/L's server; nothing is rehosted here. <a href="https://www.llresearch.org/podcasts/law-of-one" target="_blank" rel="noopener">L/L Research</a></p>
+<div id="topicsWrap"><div class="sec-head"><h2>Topics</h2><button class="linkbtn" id="topicsToggle"></button></div>
+<div class="topics" id="topics"></div></div>
+<div class="sec-head" id="allHead"><h2 id="listTitle">All sessions</h2><span class="count" id="gridCount">Loading…</span></div>
+<div id="activeFilter"></div>
+<div class="rows" id="grid"></div>
+<div id="sentinel" aria-hidden="true"></div>
+<div class="empty" id="empty" hidden><h3>Nothing in this corner of the archive.</h3><p>Try a different search or theme.</p></div>
+<div class="errorbox" id="loadError" hidden></div>
+</section>
+<section><div class="about"><h2>What <em>this is</em></h2><p>These narrations read the L/L Research transcripts word for word. An interpretive voicing of a spiritual archive, not affiliated with or endorsed by L/L Research.</p></div></section>
+</main>
+<footer><div class="rule"></div>Independent, AI-voiced, interpretive work · not affiliated with or endorsed by L/L Research
+<div style="margin-top:14px"><button class="linkbtn" id="cacheReset">Reset cached data</button></div></footer>
+
+<div class="modal" id="modal" hidden><div class="scrim" id="scrim"></div><div class="sheet"><div class="sheet-inner" id="sheetInner"></div></div></div>
+
+<div class="minibar" id="minibar" hidden>
+<div class="mini-prog"><div class="track"></div><div class="fill" id="miniFill"></div></div>
+<div class="mini-inner">
+<button class="mini-openarea" id="mOpen" aria-label="Open player"><span class="mini-art" id="miniArt"></span>
+<span class="mini-info"><b id="miniTitle">–</b><span id="miniSub">–</span></span></button>
+<div class="mini-btns">
+<button class="p-btn sm" id="mBack" aria-label="Back 15 seconds">−15</button>
+<button class="p-btn main" id="mPlay" aria-label="Play or pause"></button>
+<button class="p-btn" id="mNext" aria-label="Next in queue"></button>
+</div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<!-- THE audio element. One, permanent, plain. It is never replaced, never
+     routed through Web Audio, and hide/show never touches it. That single
+     decision is what makes the December resume bug impossible. -->
+<audio id="audio" preload="metadata"></audio>
+<script src="./app.js"></script>
+</body></html>
