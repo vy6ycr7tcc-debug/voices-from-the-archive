@@ -2,8 +2,8 @@
    audio network-first with offline-download fallback (Range included).
    Cache names: bump SHELL version on every deploy that changes shell/data;
    AUDIO must stay wfw-audio-v1 forever, or Samuel's downloads vanish. */
-const SHELL='wfw-shell-v10', AUDIO='wfw-audio-v1';
-const PRECACHE=['./','./index.html','./app.css?v=10','./app.js?v=10','./manifest.webmanifest',
+const SHELL='wfw-shell-v11', AUDIO='wfw-audio-v1';
+const PRECACHE=['./','./index.html','./app.css?v=11','./app.js?v=11','./manifest.webmanifest',
   './data/manifest.json','./data/catalog.json'];
 const WARM=['./data/search.en.json','./data/details/archive.json','./data/details/podcasts.json','./audio/water-bed-loop.mp3'];
 const AUDIO_HOSTS=['raw.githubusercontent.com','pub-8e7922afef144c8a81b657a25e424b0d.r2.dev'];
